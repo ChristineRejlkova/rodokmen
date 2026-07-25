@@ -1,5 +1,6 @@
 import type { EditorGeneration } from "@/types/rodokmen";
 import type { TreeTemplateId } from "@/lib/genealogy/tree-templates";
+import { buildChildrenMap } from "@/lib/genealogy/build-descendant-generations";
 import type { SvgTreeLayout, TreeEdge, TreeNode } from "@/lib/genealogy/svg-tree/types";
 
 /** Širokoúhlé plátno (logické pixely). */
@@ -21,6 +22,12 @@ export const TRUNK_CENTER_Y = POSTER_CANVAS.height * 0.46;
 export const ROOT_ZONE = {
   top: POSTER_CANVAS.height * 0.51,
   bottom: POSTER_CANVAS.height * 0.975,
+} as const;
+
+/** Horní korunová zóna — sem se rozdělí všechny generace potomků nad JÁ. */
+export const CROWN_ZONE = {
+  top: POSTER_CANVAS.height * 0.025,
+  bottom: POSTER_CANVAS.height * 0.41,
 } as const;
 
 function getRootBandHeight(generationCount: number): number {
@@ -105,6 +112,11 @@ export function isVerticalGenerationRow(generationIndex: number, _generationCoun
   return generationIndex >= VERTICAL_GENERATION_START;
 }
 
+/** Svislé štítky podle hloubky větve (hourglass / předci). */
+export function isVerticalDepthRow(depth: number): boolean {
+  return depth >= VERTICAL_GENERATION_START;
+}
+
 /** @deprecated Použij VERTICAL_GENERATION_START */
 export const DENSE_ROW_GENERATION_START = VERTICAL_GENERATION_START;
 
@@ -122,7 +134,7 @@ export type PosterNode = TreeNode & {
 };
 
 function nodeKey(generationLevel: number, slotIndex: number, personId: string | null): string {
-  return personId ?? `empty:${generationLevel}:${slotIndex}`;
+  return `${generationLevel}:${slotIndex}:${personId ?? "empty"}`;
 }
 
 function bezierConnectorPath(
@@ -308,21 +320,73 @@ function getCardSpec(
   };
 }
 
-function computeRowYByGeneration(generationCount: number): Map<number, number> {
+function computeRowYByGeneration(
+  generations: EditorGeneration[],
+  template: TreeTemplateId,
+): Map<number, number> {
   const rowY = new Map<number, number>();
-  rowY.set(0, TRUNK_CENTER_Y);
 
-  if (generationCount <= 1) {
+  generations.forEach((generation, generationIndex) => {
+    if (generation.branch === "root" || generation.depth === 0) {
+      rowY.set(generationIndex, TRUNK_CENTER_Y);
+    }
+  });
+
+  const ancestorRows = generations
+    .map((generation, generationIndex) => ({ generation, generationIndex }))
+    .filter(({ generation }) => generation.branch === "ancestors");
+  const descendantRows = generations
+    .map((generation, generationIndex) => ({ generation, generationIndex }))
+    .filter(({ generation }) => generation.branch === "descendants");
+
+  if (template === "roots" || template === "hourglass") {
+    const extraRows = Math.max(ancestorRows.length, 1);
+    const zoneHeight = ROOT_ZONE.bottom - ROOT_ZONE.top;
+
+    ancestorRows.forEach(({ generation, generationIndex }, bandIndex) => {
+      const centerY =
+        ROOT_ZONE.top + ((bandIndex + 0.5) / extraRows) * zoneHeight;
+      rowY.set(generationIndex, centerY);
+      void generation;
+    });
+  }
+
+  if (template === "crown") {
+    // JÁ dole u kmene, potomci nahoru do koruny
+    const rootIndex = generations.findIndex(
+      (generation) => generation.branch === "root",
+    );
+    if (rootIndex >= 0) {
+      rowY.set(rootIndex, TRUNK_CENTER_Y);
+    }
+
+    const extraRows = Math.max(descendantRows.length, 1);
+    const zoneHeight = CROWN_ZONE.bottom - CROWN_ZONE.top;
+
+    descendantRows
+      .slice()
+      .sort((left, right) => left.generation.depth - right.generation.depth)
+      .forEach(({ generationIndex }, bandIndex) => {
+        const centerY =
+          CROWN_ZONE.bottom - ((bandIndex + 0.5) / extraRows) * zoneHeight;
+        rowY.set(generationIndex, centerY);
+      });
+
     return rowY;
   }
 
-  const ancestorRows = generationCount - 1;
-  const zoneHeight = ROOT_ZONE.bottom - ROOT_ZONE.top;
+  if (template === "hourglass") {
+    const extraRows = Math.max(descendantRows.length, 1);
+    const zoneHeight = CROWN_ZONE.bottom - CROWN_ZONE.top;
 
-  for (let genIndex = 1; genIndex < generationCount; genIndex += 1) {
-    const bandIndex = genIndex - 1;
-    const centerY = ROOT_ZONE.top + ((bandIndex + 0.5) / ancestorRows) * zoneHeight;
-    rowY.set(genIndex, centerY);
+    descendantRows
+      .slice()
+      .sort((left, right) => left.generation.depth - right.generation.depth)
+      .forEach(({ generationIndex }, bandIndex) => {
+        const centerY =
+          CROWN_ZONE.bottom - ((bandIndex + 0.5) / extraRows) * zoneHeight;
+        rowY.set(generationIndex, centerY);
+      });
   }
 
   return rowY;
@@ -343,7 +407,7 @@ function rowCenterX(
 
 export function computePosterDiagramLayout(
   generations: EditorGeneration[],
-  _template: TreeTemplateId,
+  template: TreeTemplateId,
   rootPersonId: string,
 ): SvgTreeLayout & { posterNodes: PosterNode[] } {
   const generationCount = generations.length;
@@ -360,7 +424,11 @@ export function computePosterDiagramLayout(
     };
   }
 
-  const rowY = computeRowYByGeneration(generationCount);
+  const rowY = computeRowYByGeneration(generations, template);
+  const layoutSpan = Math.max(
+    generations.filter((generation) => generation.branch !== "root").length + 1,
+    generationCount,
+  );
 
   const nodes: PosterNode[] = [];
   const nodeByKey = new Map<string, TreeNode>();
@@ -368,20 +436,27 @@ export function computePosterDiagramLayout(
 
   generations.forEach((generation, generationIndex) => {
     const slotCount = Math.max(generation.slots.length, 1);
-    const { marginX, pitch } = getRowPitch(slotCount, generationCount);
+    const { marginX, pitch } = getRowPitch(slotCount, layoutSpan);
     const y = rowY.get(generationIndex) ?? TRUNK_CENTER_Y;
+    const cardGenerationIndex =
+      generation.branch === "root" ? 0 : generation.depth;
 
     generation.slots.forEach((person, slotIndex) => {
       const isMainPerson = person?.id === rootPersonId;
       const card = getCardSpec(
-        generationIndex,
-        generationCount,
+        cardGenerationIndex,
+        layoutSpan,
         slotCount,
         pitch,
         isMainPerson,
       );
       const halfHeight = card.height / 2;
-      const x = rowCenterX(generationIndex, slotIndex, marginX, pitch);
+      const x = rowCenterX(
+        generation.branch === "root" ? 0 : generationIndex,
+        slotIndex,
+        marginX,
+        pitch,
+      );
 
       const key = nodeKey(generation.level, slotIndex, person?.id ?? null);
       const node: PosterNode = {
@@ -392,6 +467,8 @@ export function computePosterDiagramLayout(
         generationIndex,
         slotIndex,
         label: generation.label,
+        branch: generation.branch,
+        depth: generation.depth,
         x,
         y,
         anchorTop: { x, y: y - halfHeight },
@@ -410,49 +487,133 @@ export function computePosterDiagramLayout(
   });
 
   const edges: TreeEdge[] = [];
+  const childrenOf = buildChildrenMap(
+    generations.flatMap((generation) =>
+      generation.slots.filter((person): person is NonNullable<typeof person> =>
+        Boolean(person),
+      ),
+    ),
+  );
 
-  generations.forEach((_generation, generationIndex) => {
-    if (generationIndex === 0) {
-      return;
-    }
+  const byBranchDepth = (branch: EditorGeneration["branch"], depth: number) =>
+    generations.find(
+      (generation) => generation.branch === branch && generation.depth === depth,
+    );
 
-    const childGeneration = generations[generationIndex - 1];
-    if (!childGeneration) {
-      return;
-    }
+  const rootGeneration =
+    byBranchDepth("root", 0) ??
+    generations.find((generation) => generation.depth === 0);
 
-    childGeneration.slots.forEach((_childPerson, childSlotIndex) => {
-      const childNode = nodes.find(
-        (node) =>
-          node.generationIndex === generationIndex - 1 && node.slotIndex === childSlotIndex,
-      );
+  if (template === "roots" || template === "hourglass") {
+    const ancestorDepths = generations
+      .filter((generation) => generation.branch === "ancestors")
+      .map((generation) => generation.depth)
+      .sort((left, right) => left - right);
 
-      if (!childNode) {
-        return;
+    for (const depth of ancestorDepths) {
+      const parentGeneration = byBranchDepth("ancestors", depth);
+      const childGeneration =
+        depth === 1 ? rootGeneration : byBranchDepth("ancestors", depth - 1);
+
+      if (!parentGeneration || !childGeneration) {
+        continue;
       }
 
-      const parentSlots = [childSlotIndex * 2, childSlotIndex * 2 + 1];
-
-      parentSlots.forEach((parentSlotIndex) => {
-        const parentNode = nodes.find(
+      childGeneration.slots.forEach((_childPerson, childSlotIndex) => {
+        const childNode = nodes.find(
           (node) =>
-            node.generationIndex === generationIndex && node.slotIndex === parentSlotIndex,
+            node.generationLevel === childGeneration.level &&
+            node.slotIndex === childSlotIndex,
+        );
+
+        if (!childNode) {
+          return;
+        }
+
+        for (const parentSlotIndex of [
+          childSlotIndex * 2,
+          childSlotIndex * 2 + 1,
+        ]) {
+          const parentNode = nodes.find(
+            (node) =>
+              node.generationLevel === parentGeneration.level &&
+              node.slotIndex === parentSlotIndex,
+          );
+
+          if (!parentNode) {
+            continue;
+          }
+
+          edges.push({
+            id: `${childNode.key}->${parentNode.key}`,
+            fromKey: childNode.key,
+            toKey: parentNode.key,
+            path: bezierConnectorPath(
+              childNode.anchorBottom,
+              parentNode.anchorTop,
+            ),
+            kind: "branch",
+          });
+        }
+      });
+    }
+  }
+
+  if (template === "crown" || template === "hourglass") {
+    const descendantDepths = generations
+      .filter((generation) => generation.branch === "descendants")
+      .map((generation) => generation.depth)
+      .sort((left, right) => left - right);
+
+    for (const depth of descendantDepths) {
+      const childGeneration = byBranchDepth("descendants", depth);
+      const parentGeneration =
+        depth === 1 ? rootGeneration : byBranchDepth("descendants", depth - 1);
+
+      if (!parentGeneration || !childGeneration) {
+        continue;
+      }
+
+      parentGeneration.slots.forEach((parentPerson) => {
+        if (!parentPerson) {
+          return;
+        }
+
+        const parentNode = nodes.find(
+          (node) => node.personId === parentPerson.id,
         );
 
         if (!parentNode) {
           return;
         }
 
-        edges.push({
-          id: `${childNode.key}->${parentNode.key}`,
-          fromKey: childNode.key,
-          toKey: parentNode.key,
-          path: bezierConnectorPath(childNode.anchorBottom, parentNode.anchorTop),
-          kind: "branch",
-        });
+        for (const childId of childrenOf.get(parentPerson.id) ?? []) {
+          if (
+            !childGeneration.slots.some((person) => person?.id === childId)
+          ) {
+            continue;
+          }
+
+          const childNode = nodes.find((node) => node.personId === childId);
+
+          if (!childNode) {
+            continue;
+          }
+
+          edges.push({
+            id: `${parentNode.key}->${childNode.key}`,
+            fromKey: parentNode.key,
+            toKey: childNode.key,
+            path: bezierConnectorPath(
+              parentNode.anchorTop,
+              childNode.anchorBottom,
+            ),
+            kind: "branch",
+          });
+        }
       });
-    });
-  });
+    }
+  }
 
   return {
     nodes,
@@ -467,6 +628,15 @@ export function computePosterDiagramLayout(
 
 export function toPercent(value: number, total: number): string {
   return `${(value / total) * 100}%`;
+}
+
+/** Škálování layoutu podle šířky kontejneru vůči logickému plátnu. */
+export function getPosterLayoutScale(containerWidth: number): number {
+  if (containerWidth <= 0) {
+    return 1;
+  }
+
+  return containerWidth / POSTER_CANVAS.width;
 }
 
 /** Dynamicky zmenší font, aby se jméno vešlo do vodorovného štítku. */

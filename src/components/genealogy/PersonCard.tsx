@@ -3,6 +3,7 @@
 import { Baby, Plus, UserRound } from "lucide-react";
 import { useState } from "react";
 
+import type { DateFormatMode } from "@/lib/genealogy/format-date";
 import type { RelativeKind } from "@/lib/genealogy/person-mutations";
 import {
   displayPersonName,
@@ -13,7 +14,12 @@ import type { GedcomPersonRecord } from "@/types/gedcom-frontend";
 type PersonCardProps = {
   person: GedcomPersonRecord | null;
   isLineageHighlighted?: boolean;
+  isCompareSelected?: boolean;
+  isCompareDimmed?: boolean;
+  dateFormat?: DateFormatMode;
+  selectionMode?: boolean;
   onEdit?: (person: GedcomPersonRecord) => void;
+  onSelectForCompare?: (person: GedcomPersonRecord) => void;
   onAddRelative?: (kind: RelativeKind) => void;
 };
 
@@ -74,7 +80,12 @@ function EmptyCard({ onAddRelative }: { onAddRelative?: () => void }) {
 export function PersonCard({
   person,
   isLineageHighlighted = false,
+  isCompareSelected = false,
+  isCompareDimmed = false,
+  dateFormat = "numeric",
+  selectionMode = false,
   onEdit,
+  onSelectForCompare,
   onAddRelative,
 }: PersonCardProps) {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -87,21 +98,31 @@ export function PersonCard({
     <div
       className={[
         "person-card relative flex w-full flex-col rounded-lg border bg-white shadow-md transition touch-manipulation",
-        isLineageHighlighted
-          ? "border-amber-400 shadow-lg ring-2 ring-amber-300/70"
-          : "border-slate-200 hover:border-slate-300 hover:shadow-lg",
+        isCompareSelected
+          ? "border-amber-500 shadow-lg ring-2 ring-amber-400/80"
+          : isLineageHighlighted
+            ? "border-amber-400 shadow-lg ring-2 ring-amber-300/70"
+            : "border-slate-200 hover:border-slate-300 hover:shadow-lg",
+        isCompareDimmed ? "opacity-25" : "opacity-100",
       ].join(" ")}
     >
       <button
         type="button"
-        onClick={() => onEdit?.(person)}
+        onClick={() => {
+          if (selectionMode) {
+            onSelectForCompare?.(person);
+            return;
+          }
+
+          onEdit?.(person);
+        }}
         className="flex-1 px-3 py-3 text-left transition hover:bg-slate-50 active:bg-slate-100 sm:px-4 sm:py-4"
       >
         <p className="text-[15px] font-bold leading-snug text-slate-800">
           {displayPersonName(person)}
         </p>
         <p className="mt-1.5 text-xs leading-relaxed text-slate-500">
-          {formatLifeDates(person)}
+          {formatLifeDates(person, dateFormat)}
         </p>
       </button>
 
@@ -119,11 +140,12 @@ export function PersonCard({
           type="button"
           aria-label={`Přidat příbuzného k ${displayPersonName(person)}`}
           aria-expanded={menuOpen}
+          disabled={selectionMode}
           onClick={(event) => {
             event.stopPropagation();
             setMenuOpen((open) => !open);
           }}
-          className="flex h-9 w-full items-center justify-center rounded-b-lg border-t border-slate-200 bg-slate-50 text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 active:bg-slate-200 sm:h-8"
+          className="flex h-9 w-full items-center justify-center rounded-b-lg border-t border-slate-200 bg-slate-50 text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 active:bg-slate-200 disabled:cursor-not-allowed disabled:opacity-40 sm:h-8"
         >
           <Plus className="h-4 w-4" strokeWidth={2} />
         </button>

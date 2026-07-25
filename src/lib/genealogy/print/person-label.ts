@@ -1,4 +1,5 @@
 import type { GedcomPersonRecord } from "@/types/gedcom-frontend";
+import { formatDate, type DateFormatMode } from "@/lib/genealogy/format-date";
 import { displayPersonName, formatLifeDates } from "@/lib/genealogy/person-utils";
 
 export function getPersonPrintName(person: GedcomPersonRecord | null): string {
@@ -9,22 +10,28 @@ export function getPersonPrintName(person: GedcomPersonRecord | null): string {
   return displayPersonName(person);
 }
 
-export function getPersonPrintDates(person: GedcomPersonRecord | null): string {
+export function getPersonPrintDates(
+  person: GedcomPersonRecord | null,
+  dateFormat: DateFormatMode = "numeric",
+): string {
   if (!person) {
     return "";
   }
 
-  return formatLifeDates(person);
+  return formatLifeDates(person, dateFormat);
 }
 
 /** Kratší formát pro tiskové štítky — pouze data narození a úmrtí. */
-export function getPersonPrintLifeDatesOnly(person: GedcomPersonRecord | null): string {
+export function getPersonPrintLifeDatesOnly(
+  person: GedcomPersonRecord | null,
+  dateFormat: DateFormatMode = "numeric",
+): string {
   if (!person) {
     return "";
   }
 
-  const birth = person.birthDate?.trim().replace(/\s+/g, " ");
-  const death = person.deathDate?.trim().replace(/\s+/g, " ");
+  const birth = formatDate(person.birthDate, dateFormat);
+  const death = formatDate(person.deathDate, dateFormat);
 
   if (birth && death) {
     return `* ${birth} – † ${death}`.replace(/\s+/g, " ").trim();

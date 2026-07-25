@@ -8,8 +8,14 @@ export type FamilyData = {
   relationships: StoredRelationship[];
 };
 
+/** Větev generace vůči výchozí osobě (JÁ). */
+export type GenerationBranch = "root" | "ancestors" | "descendants";
+
 export type EditorGeneration = {
   level: number;
   label: string;
   slots: Array<GedcomPersonRecord | null>;
+  branch: GenerationBranch;
+  /** Vzdálenost od JÁ (0 = výchozí osoba). */
+  depth: number;
 };

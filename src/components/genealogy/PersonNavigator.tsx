@@ -3,19 +3,22 @@
 import { Crosshair, Search, X } from "lucide-react";
 import { useMemo, useState } from "react";
 
+import { filterPersonsForSearch } from "@/lib/genealogy/person-search";
 import { displayPersonName } from "@/lib/genealogy/person-utils";
 import type { GedcomPersonRecord } from "@/types/gedcom-frontend";
 
 type PersonNavigatorProps = {
   persons: GedcomPersonRecord[];
   rootPersonId: string;
-  onFocusPerson: (personId: string) => void;
+  visiblePersonIds: Set<string>;
+  onSelectPerson: (personId: string) => void;
 };
 
 export function PersonNavigator({
   persons,
   rootPersonId,
-  onFocusPerson,
+  visiblePersonIds,
+  onSelectPerson,
 }: PersonNavigatorProps) {
   const [query, setQuery] = useState("");
   const [isOpen, setIsOpen] = useState(false);
@@ -23,31 +26,18 @@ export function PersonNavigator({
   const rootPerson = persons.find((person) => person.id === rootPersonId);
 
   const filteredPersons = useMemo(() => {
-    const normalizedQuery = query.trim().toLowerCase();
-
-    const sorted = [...persons].sort((left, right) =>
-      displayPersonName(left).localeCompare(displayPersonName(right), "cs"),
-    );
-
-    if (!normalizedQuery) {
-      return sorted.slice(0, 8);
-    }
-
-    return sorted
-      .filter((person) =>
-        displayPersonName(person).toLowerCase().includes(normalizedQuery),
-      )
-      .slice(0, 12);
+    const limit = query.trim() ? 12 : 8;
+    return filterPersonsForSearch(persons, query, limit);
   }, [persons, query]);
 
   const handleSelect = (personId: string) => {
-    onFocusPerson(personId);
+    onSelectPerson(personId);
     setIsOpen(false);
     setQuery("");
   };
 
   return (
-    <div className="person-navigator no-print pointer-events-auto absolute left-3 top-3 z-20 w-[min(100%,20rem)] sm:left-4 sm:top-4 sm:w-80">
+    <div className="person-navigator no-print pointer-events-auto absolute left-3 top-3 z-50 w-[min(100%,20rem)] sm:left-4 sm:top-4 sm:w-80">
       <div className="rounded-xl border border-slate-200 bg-white/95 shadow-lg backdrop-blur-sm">
         <div className="flex items-center gap-2 border-b border-slate-200 px-3 py-2">
           <Search className="h-4 w-4 shrink-0 text-slate-400" />
@@ -92,24 +82,33 @@ export function PersonNavigator({
 
         {isOpen && filteredPersons.length > 0 ? (
           <ul className="max-h-56 overflow-y-auto overscroll-contain py-1 sm:max-h-64">
-            {filteredPersons.map((person) => (
-              <li key={person.id}>
-                <button
-                  type="button"
-                  onClick={() => handleSelect(person.id)}
-                  className="flex w-full flex-col px-3 py-2 text-left transition hover:bg-slate-50"
-                >
-                  <span className="text-sm font-medium text-slate-800">
-                    {displayPersonName(person)}
-                  </span>
-                  {person.birthDate ? (
-                    <span className="text-xs text-slate-500">
-                      * {person.birthDate}
+            {filteredPersons.map((person) => {
+              const isVisible = visiblePersonIds.has(person.id);
+              const isRoot = person.id === rootPersonId;
+
+              return (
+                <li key={person.id}>
+                  <button
+                    type="button"
+                    onClick={() => handleSelect(person.id)}
+                    className="flex w-full flex-col px-3 py-2 text-left transition hover:bg-slate-50"
+                  >
+                    <span className="flex items-center gap-2 text-sm font-medium text-slate-800">
+                      {displayPersonName(person)}
+                      {isRoot ? (
+                        <span className="rounded-full bg-sky-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-sky-700">
+                          JÁ
+                        </span>
+                      ) : null}
                     </span>
-                  ) : null}
-                </button>
-              </li>
-            ))}
+                    <span className="text-xs text-slate-500">
+                      {person.birthDate ? `* ${person.birthDate}` : "Bez data narození"}
+                      {!isVisible ? " · nastaví se jako hlavní" : ""}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
           </ul>
         ) : null}
 

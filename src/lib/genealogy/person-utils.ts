@@ -1,4 +1,5 @@
 import type { GedcomGender, GedcomPersonRecord } from "@/types/gedcom-frontend";
+import { formatDate, type DateFormatMode } from "@/lib/genealogy/format-date";
 
 export function displayPersonName(person: Pick<GedcomPersonRecord, "firstName" | "lastName">): string {
   const parts = [person.firstName, person.lastName].filter(Boolean);
@@ -7,9 +8,12 @@ export function displayPersonName(person: Pick<GedcomPersonRecord, "firstName" |
 
 export function formatLifeDates(
   person: Pick<GedcomPersonRecord, "birthDate" | "birthPlace" | "deathDate" | "deathPlace">,
+  dateFormat: DateFormatMode = "numeric",
 ): string {
-  const birth = [person.birthDate, person.birthPlace].filter(Boolean).join(", ");
-  const death = [person.deathDate, person.deathPlace].filter(Boolean).join(", ");
+  const birthDate = formatDate(person.birthDate, dateFormat);
+  const deathDate = formatDate(person.deathDate, dateFormat);
+  const birth = [birthDate || null, person.birthPlace].filter(Boolean).join(", ");
+  const death = [deathDate || null, person.deathPlace].filter(Boolean).join(", ");
 
   if (birth && death) {
     return `* ${birth}  † ${death}`;

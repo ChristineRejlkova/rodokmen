@@ -3,16 +3,16 @@ import type { GedcomPersonRecord } from "@/types/gedcom-frontend";
 
 const DESCENDANT_LABELS = [
   "JÁ",
-  "Potomci",
+  "Děti",
   "Vnoučata",
-  "Pra-vnoučata",
+  "Pravnoučata",
   "5. generace",
   "6. generace",
   "7. generace",
   "8. generace",
 ] as const;
 
-function buildChildrenMap(persons: GedcomPersonRecord[]) {
+export function buildChildrenMap(persons: GedcomPersonRecord[]) {
   const childrenOf = new Map<string, string[]>();
 
   const addChild = (parentId: string, childId: string) => {
@@ -102,5 +102,7 @@ export function buildDescendantGenerationsFromPersons(
     level: index + 1,
     label: DESCENDANT_LABELS[index] ?? `${index + 1}. generace`,
     slots: level.map((personId) => personById.get(personId) ?? null),
+    branch: index === 0 ? ("root" as const) : ("descendants" as const),
+    depth: index,
   }));
 }

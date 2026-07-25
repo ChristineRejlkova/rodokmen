@@ -20,7 +20,6 @@ import {
   CANVAS_PADDING_PX,
   personCardDomId,
 } from "@/lib/genealogy/person-card-dom";
-import type { TreeTemplateId } from "@/lib/genealogy/tree-templates";
 import type { GedcomPersonRecord } from "@/types/gedcom-frontend";
 
 import { PersonNavigator } from "./PersonNavigator";
@@ -34,10 +33,12 @@ type ZoomableCanvasProps = {
   children: ReactNode;
   persons: GedcomPersonRecord[];
   rootPersonId: string;
-  template: TreeTemplateId;
+  visiblePersonIds: Set<string>;
+  onSetRootPerson: (personId: string) => void;
   contentSize?: { width: number; height: number };
   initialFocusPersonId?: string;
   recenterKey?: string;
+  onHighlightPerson: (personId: string) => void;
 };
 
 const FOCUS_ANIMATION_MS = 500;
@@ -73,7 +74,7 @@ function ZoomToolbar({ onResetView }: { onResetView: () => void }) {
       <button
         type="button"
         aria-label="Oddálit"
-        onClick={() => zoomOut(0.12, 200)}
+        onClick={() => zoomOut(0.06, 220)}
         className="rounded-md p-2.5 text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 active:bg-slate-200"
       >
         <Minus className="h-4 w-4" />
@@ -81,7 +82,7 @@ function ZoomToolbar({ onResetView }: { onResetView: () => void }) {
       <button
         type="button"
         aria-label="Přiblížit"
-        onClick={() => zoomIn(0.12, 200)}
+        onClick={() => zoomIn(0.06, 220)}
         className="rounded-md p-2.5 text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 active:bg-slate-200"
       >
         <Plus className="h-4 w-4" />
@@ -100,7 +101,7 @@ function ZoomToolbar({ onResetView }: { onResetView: () => void }) {
 
 export const ZoomableCanvas = forwardRef<ZoomableCanvasHandle, ZoomableCanvasProps>(
   function ZoomableCanvas(
-    { children, persons, rootPersonId, template, contentSize, initialFocusPersonId, recenterKey },
+    { children, persons, rootPersonId, visiblePersonIds, onSetRootPerson, contentSize, initialFocusPersonId, recenterKey, onHighlightPerson },
     ref,
   ) {
     const transformRef = useRef<ReactZoomPanPinchRef | null>(null);
@@ -132,22 +133,62 @@ export const ZoomableCanvas = forwardRef<ZoomableCanvasHandle, ZoomableCanvasPro
 
     const focusPerson = useCallback(
       (personId: string, scale = getFocusScale()) => {
+        onHighlightPerson(personId);
+
         const api = transformRef.current;
         if (!api) {
           return;
         }
 
-        const element = document.getElementById(personCardDomId(personId));
-        if (!element) {
+        const domId = personCardDomId(personId);
+
+        const attemptFocus = () => {
+          const content = api.instance?.contentComponent;
+          const element =
+            content?.querySelector<HTMLElement>(`#${CSS.escape(domId)}`) ??
+            document.getElementById(domId);
+
+          if (!element) {
+            return false;
+          }
+
+          api.zoomToElement(
+            element,
+            scale,
+            FOCUS_ANIMATION_MS,
+            "easeOut",
+          );
+          return true;
+        };
+
+        if (attemptFocus()) {
           return;
         }
 
-        api.zoomToElement(element, scale, FOCUS_ANIMATION_MS, "easeOut");
+        requestAnimationFrame(() => {
+          if (!attemptFocus()) {
+            requestAnimationFrame(attemptFocus);
+          }
+        });
       },
-      [],
+      [onHighlightPerson],
+    );
+
+    const handleSelectPerson = useCallback(
+      (personId: string) => {
+        if (visiblePersonIds.has(personId)) {
+          focusPerson(personId);
+          return;
+        }
+
+        onSetRootPerson(personId);
+      },
+      [focusPerson, onSetRootPerson, visiblePersonIds],
     );
 
     const resetView = useCallback(() => {
+      onHighlightPerson(rootPersonId);
+
       const api = transformRef.current;
       if (!api) {
         return;
@@ -168,7 +209,7 @@ export const ZoomableCanvas = forwardRef<ZoomableCanvasHandle, ZoomableCanvasPro
       }
 
       centerFullTree();
-    }, [centerFullTree, rootPersonId]);
+    }, [centerFullTree, onHighlightPerson, rootPersonId]);
 
     useImperativeHandle(
       ref,
@@ -181,25 +222,21 @@ export const ZoomableCanvas = forwardRef<ZoomableCanvasHandle, ZoomableCanvasPro
 
     useEffect(() => {
       const timer = window.setTimeout(() => {
-        if (template === "crown") {
-          centerFullTree();
-          return;
-        }
-
         if (initialFocusPersonId) {
           focusPerson(initialFocusPersonId);
         }
       }, 150);
 
       return () => window.clearTimeout(timer);
-    }, [initialFocusPersonId, focusPerson, template, centerFullTree, recenterKey]);
+    }, [initialFocusPersonId, focusPerson, recenterKey]);
 
     return (
       <div className="genealogy-canvas-viewport relative h-[calc(100dvh-4.5rem)] w-full overflow-hidden bg-slate-50">
         <PersonNavigator
           persons={persons}
           rootPersonId={rootPersonId}
-          onFocusPerson={focusPerson}
+          visiblePersonIds={visiblePersonIds}
+          onSelectPerson={handleSelectPerson}
         />
 
         <TransformWrapper
@@ -211,8 +248,8 @@ export const ZoomableCanvas = forwardRef<ZoomableCanvasHandle, ZoomableCanvasPro
           disablePadding
           centerOnInit={false}
           smooth
-          wheel={{ step: 0.08 }}
-          pinch={{ step: 8, allowPanning: true }}
+          wheel={{ step: 0.004 }}
+          pinch={{ step: 2, allowPanning: true }}
           panning={{
             velocityDisabled: false,
             excluded: ["person-card", "person-navigator"],

@@ -1,16 +1,22 @@
 "use client";
 
 import { Loader2, Upload } from "lucide-react";
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import { CompareAncestorsToolbar } from "@/components/genealogy/CompareAncestorsToolbar";
+import { DateFormatSwitcher } from "@/components/genealogy/DateFormatSwitcher";
 import { PersonEditDialog } from "@/components/genealogy/PersonEditDialog";
 import { PrintTemplateManager } from "@/components/genealogy/PrintTemplateManager";
 import { StructuralEditor } from "@/components/genealogy/StructuralEditor";
 import { TemplateSwitcher } from "@/components/genealogy/TemplateSwitcher";
-import { ZoomableCanvas } from "@/components/genealogy/ZoomableCanvas";
-import { buildTreeGenerations } from "@/lib/genealogy/build-tree-generations";
+import { ZoomableCanvas, type ZoomableCanvasHandle } from "@/components/genealogy/ZoomableCanvas";
+import {
+  buildTreeGenerations,
+  collectVisiblePersonIds,
+} from "@/lib/genealogy/build-tree-generations";
+import type { DateFormatMode } from "@/lib/genealogy/format-date";
 import { importGedcomFile } from "@/lib/genealogy/import-gedcom";
-import { computeSvgTreeLayout } from "@/lib/genealogy/svg-tree";
+import { computeSvgTreeLayout, findNearestCommonAncestors } from "@/lib/genealogy/svg-tree";
 import {
   mockPersons,
   mockRootPersonId,
@@ -41,11 +47,20 @@ type DialogState = {
 
 export function GenealogyApp() {
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const canvasRef = useRef<ZoomableCanvasHandle>(null);
   const [view, setView] = useState<AppView>("editor");
   const [persons, setPersons] = useState<GedcomPersonRecord[]>(mockPersons);
   const [rootId, setRootId] = useState(mockRootPersonId);
+  const [highlightedPersonId, setHighlightedPersonId] = useState<string | null>(
+    mockRootPersonId,
+  );
+  const [pendingFocusId, setPendingFocusId] = useState<string | null>(null);
   const [dialogState, setDialogState] = useState<DialogState | null>(null);
   const [template, setTemplate] = useState<TreeTemplateId>(DEFAULT_TREE_TEMPLATE);
+  const [dateFormat, setDateFormat] = useState<DateFormatMode>("numeric");
+  const [compareMode, setCompareMode] = useState(false);
+  const [comparePersonAId, setComparePersonAId] = useState<string | null>(null);
+  const [comparePersonBId, setComparePersonBId] = useState<string | null>(null);
   const [isImporting, setIsImporting] = useState(false);
   const [importError, setImportError] = useState<string | null>(null);
 
@@ -53,6 +68,73 @@ export function GenealogyApp() {
     () => buildTreeGenerations(persons, rootId, template),
     [persons, rootId, template],
   );
+
+  const visiblePersonIds = useMemo(
+    () => collectVisiblePersonIds(generations),
+    [generations],
+  );
+
+  const compareAncestorCount = useMemo(() => {
+    if (!comparePersonAId || !comparePersonBId) {
+      return 0;
+    }
+
+    return findNearestCommonAncestors(
+      comparePersonAId,
+      comparePersonBId,
+      persons,
+    ).length;
+  }, [comparePersonAId, comparePersonBId, persons]);
+
+  const clearCompareSelection = useCallback(() => {
+    setCompareMode(false);
+    setComparePersonAId(null);
+    setComparePersonBId(null);
+  }, []);
+
+  const handleSelectForCompare = useCallback((person: GedcomPersonRecord) => {
+    setComparePersonAId((currentA) => {
+      if (!currentA) {
+        setComparePersonBId(null);
+        return person.id;
+      }
+
+      if (currentA === person.id) {
+        setComparePersonBId(null);
+        return null;
+      }
+
+      setComparePersonBId((currentB) => {
+        if (currentB === person.id) {
+          return null;
+        }
+
+        return person.id;
+      });
+
+      return currentA;
+    });
+  }, []);
+
+  const handleSetRootPerson = useCallback((personId: string) => {
+    setRootId(personId);
+    setHighlightedPersonId(personId);
+    setPendingFocusId(personId);
+    clearCompareSelection();
+  }, [clearCompareSelection]);
+
+  useEffect(() => {
+    if (!pendingFocusId) {
+      return;
+    }
+
+    const timer = window.setTimeout(() => {
+      canvasRef.current?.focusPerson(pendingFocusId);
+      setPendingFocusId(null);
+    }, 200);
+
+    return () => window.clearTimeout(timer);
+  }, [pendingFocusId, generations]);
 
   const treeContentSize = useMemo(() => {
     const layout = computeSvgTreeLayout(generations, template, false);
@@ -193,6 +275,7 @@ export function GenealogyApp() {
           resolveRootPersonId(imported.persons, rootId),
         );
         setDialogState(null);
+        clearCompareSelection();
         setView("editor");
       } catch (error) {
         setImportError(
@@ -204,7 +287,7 @@ export function GenealogyApp() {
         setIsImporting(false);
       }
     },
-    [rootId],
+    [clearCompareSelection, rootId],
   );
 
   const activePerson = dialogState?.person ?? null;
@@ -238,6 +321,7 @@ export function GenealogyApp() {
               />
 
               <TemplateSwitcher value={template} onChange={setTemplate} />
+              <DateFormatSwitcher value={dateFormat} onChange={setDateFormat} />
             </div>
 
             <nav className="flex justify-center">
@@ -265,9 +349,30 @@ export function GenealogyApp() {
             </nav>
 
             <p className="text-center text-xs text-slate-500 lg:text-right">
-              {persons.length} osob · pinch/drag na mobilu · kolečko na desktopu
+              {persons.length} osob · jemný zoom kolečkem · pinch/drag
             </p>
           </div>
+
+          {view === "editor" ? (
+            <CompareAncestorsToolbar
+              isActive={compareMode}
+              personAId={comparePersonAId}
+              personBId={comparePersonBId}
+              ancestorCount={compareAncestorCount}
+              onToggle={() => {
+                setCompareMode((current) => {
+                  if (current) {
+                    setComparePersonAId(null);
+                    setComparePersonBId(null);
+                    return false;
+                  }
+
+                  return true;
+                });
+              }}
+              onClear={clearCompareSelection}
+            />
+          ) : null}
         </div>
 
         {importError ? (
@@ -280,25 +385,39 @@ export function GenealogyApp() {
       <main className="flex-1 overflow-hidden">
         {view === "editor" ? (
           <ZoomableCanvas
+            ref={canvasRef}
             persons={persons}
             rootPersonId={rootId}
-            template={template}
+            visiblePersonIds={visiblePersonIds}
+            onSetRootPerson={handleSetRootPerson}
+            onHighlightPerson={setHighlightedPersonId}
             contentSize={treeContentSize}
             initialFocusPersonId={rootId}
-            recenterKey={template}
+            recenterKey={`${template}:${rootId}`}
           >
             <StructuralEditor
               individuals={persons}
               generations={generations}
               template={template}
               rootPersonId={rootId}
+              highlightedPersonId={highlightedPersonId}
+              dateFormat={dateFormat}
+              compareMode={compareMode}
+              comparePersonAId={comparePersonAId}
+              comparePersonBId={comparePersonBId}
               onEditPerson={openEditDialog}
+              onSelectForCompare={handleSelectForCompare}
               onAddRelative={handleAddRelative}
               onFillEmptySlot={handleFillEmptySlot}
             />
           </ZoomableCanvas>
         ) : (
-          <PrintTemplateManager persons={persons} rootId={rootId} />
+          <PrintTemplateManager
+            persons={persons}
+            rootId={rootId}
+            template={template}
+            dateFormat={dateFormat}
+          />
         )}
       </main>
 

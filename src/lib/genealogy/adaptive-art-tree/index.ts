@@ -14,5 +14,6 @@ export {
   fitVerticalStickerFontSize,
   fitDatesLineFontSize,
   toPercent,
+  getPosterLayoutScale,
 } from "./geometry";
 export type { PosterNode, PosterCardSpec } from "./geometry";

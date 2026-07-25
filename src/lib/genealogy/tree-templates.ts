@@ -1,4 +1,4 @@
-export type TreeTemplateId = "roots" | "crown";
+export type TreeTemplateId = "roots" | "crown" | "hourglass";
 
 export type TreeTemplatePalette = {
   trunk: string;
@@ -13,14 +13,18 @@ export type TreeTemplatePalette = {
 export type TreeTemplateConfig = {
   id: TreeTemplateId;
   label: string;
-  layoutDirection: "down" | "up";
+  shortLabel: string;
+  description: string;
+  layoutDirection: "down" | "up" | "both";
   palette: TreeTemplatePalette;
 };
 
 export const TREE_TEMPLATES: Record<TreeTemplateId, TreeTemplateConfig> = {
   roots: {
     id: "roots",
-    label: "Do kořenů",
+    label: "Předci",
+    shortLabel: "Kořeny",
+    description: "Pouze předci — rozrod do kořenů",
     layoutDirection: "down",
     palette: {
       trunk: "#78716c",
@@ -34,7 +38,9 @@ export const TREE_TEMPLATES: Record<TreeTemplateId, TreeTemplateConfig> = {
   },
   crown: {
     id: "crown",
-    label: "Do koruny",
+    label: "Potomci",
+    shortLabel: "Koruna",
+    description: "Pouze potomci — vývod do koruny",
     layoutDirection: "up",
     palette: {
       trunk: "#65a30d",
@@ -46,8 +52,36 @@ export const TREE_TEMPLATES: Record<TreeTemplateId, TreeTemplateConfig> = {
       canvas: "#f7fee7",
     },
   },
+  hourglass: {
+    id: "hourglass",
+    label: "Hodinové sklo",
+    shortLabel: "Obousměrně",
+    description: "Kompletní rodokmen — předci dolů i potomci nahoru",
+    layoutDirection: "both",
+    palette: {
+      trunk: "#92400e",
+      trunkHighlight: "#78350f",
+      branch: "#b45309",
+      branchHighlight: "#d97706",
+      node: "#fde68a",
+      nodeHighlight: "#f59e0b",
+      canvas: "#fffbeb",
+    },
+  },
 };
 
-export const DEFAULT_TREE_TEMPLATE: TreeTemplateId = "roots";
+export const DEFAULT_TREE_TEMPLATE: TreeTemplateId = "hourglass";
 
 export const TREE_TEMPLATE_LIST = Object.values(TREE_TEMPLATES);
+
+export function isAncestorTemplate(template: TreeTemplateId): boolean {
+  return template === "roots";
+}
+
+export function isDescendantTemplate(template: TreeTemplateId): boolean {
+  return template === "crown";
+}
+
+export function isHourglassTemplate(template: TreeTemplateId): boolean {
+  return template === "hourglass";
+}

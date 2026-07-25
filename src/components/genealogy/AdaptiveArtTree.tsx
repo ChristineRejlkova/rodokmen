@@ -1,11 +1,12 @@
 "use client";
 
-import { useMemo } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import {
   computePosterDiagramLayout,
   fitHorizontalLabelFonts,
   fitVerticalStickerFontSize,
+  getPosterLayoutScale,
   PARCHMENT_ASSETS,
   POSTER_CANVAS,
   toPercent,
@@ -17,6 +18,7 @@ import {
   hasKnownLifeDates,
   splitNameLines,
 } from "@/lib/genealogy/print/person-label";
+import type { DateFormatMode } from "@/lib/genealogy/format-date";
 import type { TreeTemplateId } from "@/lib/genealogy/tree-templates";
 import type { GedcomPersonRecord } from "@/types/gedcom-frontend";
 
@@ -25,6 +27,8 @@ type AdaptiveArtTreeProps = {
   rootId: string;
   template: TreeTemplateId;
   className?: string;
+  fillParent?: boolean;
+  dateFormat?: DateFormatMode;
 };
 
 const CARD_PADDING = 4;
@@ -63,9 +67,22 @@ function LabelTextContent({
   );
 }
 
-function ParchmentCard({ node }: { node: PosterNode }) {
+function ParchmentCard({
+  node,
+  layoutScale,
+  dateFormat,
+}: {
+  node: PosterNode;
+  layoutScale: number;
+  dateFormat: DateFormatMode;
+}) {
   const { card, isMainPerson } = node;
   const { vertical, fontSize, width, height } = card;
+
+  const cardWidth = width * layoutScale;
+  const cardHeight = height * layoutScale;
+  const cardPadding = CARD_PADDING * layoutScale;
+  const designFontSize = fontSize * layoutScale;
 
   const maxNameLength = isMainPerson
     ? 16
@@ -74,18 +91,18 @@ function ParchmentCard({ node }: { node: PosterNode }) {
       : 12;
 
   const { line1, line2 } = splitNameLines(node.person, maxNameLength);
-  const dates = getPersonPrintLifeDatesOnly(node.person);
+  const dates = getPersonPrintLifeDatesOnly(node.person, dateFormat);
   const hasDates = hasKnownLifeDates(node.person);
   const displayDates = hasDates ? dates : "";
 
   const paddingStyle = {
-    paddingTop: CARD_PADDING,
-    paddingBottom: CARD_PADDING,
+    paddingTop: cardPadding,
+    paddingBottom: cardPadding,
     boxSizing: "border-box" as const,
   };
 
-  const innerWidth = width;
-  const innerHeight = height - CARD_PADDING * 2;
+  const innerWidth = cardWidth;
+  const innerHeight = cardHeight - cardPadding * 2;
   const textInnerWidth = vertical ? innerHeight : innerWidth;
   const textInnerHeight = vertical ? innerWidth : innerHeight;
 
@@ -96,7 +113,7 @@ function ParchmentCard({ node }: { node: PosterNode }) {
         displayDates,
         textInnerWidth,
         textInnerHeight,
-        fontSize,
+        designFontSize,
         hasDates,
       )
     : fitHorizontalLabelFonts(
@@ -105,7 +122,7 @@ function ParchmentCard({ node }: { node: PosterNode }) {
         displayDates,
         textInnerWidth,
         textInnerHeight,
-        fontSize,
+        designFontSize,
         hasDates,
         isMainPerson,
       );
@@ -116,16 +133,17 @@ function ParchmentCard({ node }: { node: PosterNode }) {
   };
 
   const parchmentSrc = isMainPerson ? PARCHMENT_ASSETS.main : PARCHMENT_ASSETS.sub;
+  const minLabelFontSize = 7 * layoutScale;
 
   if (!node.person) {
     return (
       <div
         className="absolute z-20 flex -translate-x-1/2 -translate-y-1/2 items-center justify-center font-serif text-[#8C7A6B]"
-        style={{ ...position, width, height }}
+        style={{ ...position, width: cardWidth, height: cardHeight }}
       >
         <span
           className="rounded border border-dashed border-[#C5A880]/50 px-1 py-0.5"
-          style={{ fontSize: Math.max(labelFonts.nameFontSize - 1, 7) }}
+          style={{ fontSize: Math.max(labelFonts.nameFontSize - layoutScale, minLabelFontSize) }}
         >
           {vertical ? "—" : "Prázdné"}
         </span>
@@ -136,17 +154,18 @@ function ParchmentCard({ node }: { node: PosterNode }) {
   return (
     <div
       className="absolute z-20 -translate-x-1/2 -translate-y-1/2"
-      style={{ ...position, width, height }}
+      style={{ ...position, width: cardWidth, height: cardHeight }}
     >
       {vertical ? (
         <img
           src={parchmentSrc}
           alt=""
           aria-hidden
+          crossOrigin="anonymous"
           className="pointer-events-none absolute left-1/2 top-1/2 max-h-none max-w-none select-none object-contain"
           style={{
-            width: height,
-            height: width,
+            width: cardHeight,
+            height: cardWidth,
             transform: "translate(-50%, -50%) rotate(90deg)",
           }}
         />
@@ -155,6 +174,7 @@ function ParchmentCard({ node }: { node: PosterNode }) {
           src={parchmentSrc}
           alt=""
           aria-hidden
+          crossOrigin="anonymous"
           className="pointer-events-none absolute inset-0 h-full w-full select-none object-contain"
         />
       )}
@@ -201,7 +221,12 @@ export function AdaptiveArtTree({
   rootId,
   template,
   className,
+  fillParent = false,
+  dateFormat = "numeric",
 }: AdaptiveArtTreeProps) {
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [layoutScale, setLayoutScale] = useState(1);
+
   const generations = useMemo(
     () => buildTreeGenerations(persons, rootId, template),
     [persons, rootId, template],
@@ -211,6 +236,29 @@ export function AdaptiveArtTree({
     () => computePosterDiagramLayout(generations, template, rootId),
     [generations, template, rootId],
   );
+
+  useLayoutEffect(() => {
+    const node = rootRef.current;
+
+    if (!node) {
+      return;
+    }
+
+    const updateScale = () => {
+      const width = node.clientWidth;
+
+      if (width > 0) {
+        setLayoutScale(getPosterLayoutScale(width));
+      }
+    };
+
+    updateScale();
+
+    const observer = new ResizeObserver(updateScale);
+    observer.observe(node);
+
+    return () => observer.disconnect();
+  }, [layout.width]);
 
   if (layout.width === 0) {
     return (
@@ -222,8 +270,13 @@ export function AdaptiveArtTree({
 
   return (
     <div
-      className={["relative w-full bg-[#FBF9F5]", className].join(" ")}
-      style={{ aspectRatio: `${POSTER_CANVAS.width} / ${POSTER_CANVAS.height}` }}
+      ref={rootRef}
+      className={["print-tree relative w-full bg-[#FBF9F5]", className].join(" ")}
+      style={
+        fillParent
+          ? undefined
+          : { aspectRatio: `${POSTER_CANVAS.width} / ${POSTER_CANVAS.height}` }
+      }
       role="img"
       aria-label="Tiskový rodokmen"
     >
@@ -231,6 +284,7 @@ export function AdaptiveArtTree({
         src={POSTER_CANVAS.background}
         alt=""
         aria-hidden
+        crossOrigin="anonymous"
         className="pointer-events-none absolute inset-0 z-0 h-full w-full select-none object-cover"
       />
 
@@ -246,14 +300,19 @@ export function AdaptiveArtTree({
             d={edge.path}
             fill="none"
             stroke="#8C7A6B"
-            strokeOpacity={0.3}
+            strokeOpacity={0.35}
             strokeWidth={1.2}
           />
         ))}
       </svg>
 
       {layout.posterNodes.map((node) => (
-        <ParchmentCard key={node.key} node={node} />
+        <ParchmentCard
+          key={node.key}
+          node={node}
+          layoutScale={layoutScale}
+          dateFormat={dateFormat}
+        />
       ))}
     </div>
   );

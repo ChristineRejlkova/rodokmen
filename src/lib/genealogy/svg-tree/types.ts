@@ -1,3 +1,4 @@
+import type { GenerationBranch } from "@/types/rodokmen";
 import type { GedcomPersonRecord } from "@/types/gedcom-frontend";
 
 export type TreeNode = {
@@ -8,6 +9,8 @@ export type TreeNode = {
   generationIndex: number;
   slotIndex: number;
   label: string;
+  branch: GenerationBranch;
+  depth: number;
   x: number;
   y: number;
   anchorTop: { x: number; y: number };

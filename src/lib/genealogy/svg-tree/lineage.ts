@@ -1,19 +1,54 @@
 import type { TreeTemplateId } from "@/lib/genealogy/tree-templates";
 
-import type { SvgTreeLayout } from "./types";
+import type { SvgTreeLayout, TreeNode } from "./types";
 
 function findTowardRootNode(
-  currentNode: SvgTreeLayout["nodes"][number],
+  currentNode: TreeNode,
   layout: SvgTreeLayout,
-) {
-  if (currentNode.generationIndex === 0) {
+): TreeNode | null {
+  if (currentNode.branch === "root" || currentNode.depth === 0) {
     return null;
   }
 
-  return layout.nodes.find(
-    (node) =>
-      node.generationIndex === currentNode.generationIndex - 1 &&
-      node.slotIndex === Math.floor(currentNode.slotIndex / 2),
+  let best: TreeNode | null = null;
+
+  for (const edge of layout.edges) {
+    if (edge.kind !== "branch") {
+      continue;
+    }
+
+    let other: TreeNode | undefined;
+
+    if (edge.toKey === currentNode.key) {
+      other = layout.nodeByKey.get(edge.fromKey);
+    } else if (edge.fromKey === currentNode.key) {
+      other = layout.nodeByKey.get(edge.toKey);
+    }
+
+    if (!other) {
+      continue;
+    }
+
+    if (other.branch === "root" || other.depth < currentNode.depth) {
+      if (!best || other.depth < best.depth) {
+        best = other;
+      }
+    }
+  }
+
+  return best;
+}
+
+function findEdgeBetween(
+  leftKey: string,
+  rightKey: string,
+  layout: SvgTreeLayout,
+) {
+  return layout.edges.find(
+    (item) =>
+      item.kind === "branch" &&
+      ((item.fromKey === leftKey && item.toKey === rightKey) ||
+        (item.fromKey === rightKey && item.toKey === leftKey)),
   );
 }
 
@@ -43,15 +78,7 @@ export function getLineageEdgeIds(
       break;
     }
 
-    const fromKey = towardRootNode.key;
-    const toKey = currentNode.key;
-
-    const edge = layout.edges.find(
-      (item) =>
-        item.kind === "branch" &&
-        item.fromKey === fromKey &&
-        item.toKey === toKey,
-    );
+    const edge = findEdgeBetween(currentNode.key, towardRootNode.key, layout);
 
     if (edge) {
       highlighted.add(edge.id);

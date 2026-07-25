@@ -95,5 +95,7 @@ export function buildGenerationsFromPersons(
     slots: level.map((personId) =>
       personId ? (personById.get(personId) ?? null) : null,
     ),
+    branch: index === 0 ? ("root" as const) : ("ancestors" as const),
+    depth: index,
   }));
 }

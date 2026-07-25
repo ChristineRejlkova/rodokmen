@@ -27,37 +27,97 @@ body {
 
 @media print {
   @page {
-    size: A3 portrait;
+    size: landscape;
     margin: 0;
+  }
+
+  html,
+  body {
+    width: 100%;
+    height: 100%;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: hidden;
   }
 
   body {
     background: #ffffff;
   }
 
-  body * {
+  body[data-print-dialog] * {
     visibility: hidden;
   }
 
-  .print-page,
-  .print-page * {
+  body[data-print-dialog] .print-dialog-sheet,
+  body[data-print-dialog] .print-dialog-sheet * {
+    visibility: visible;
+  }
+
+  body[data-print-dialog] .print-dialog-sheet {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    overflow: hidden;
+    aspect-ratio: auto !important;
+    page-break-inside: avoid;
+    page-break-after: avoid;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  body:not([data-print-dialog]) * {
+    visibility: hidden;
+  }
+
+  body:not([data-print-dialog]) .print-page,
+  body:not([data-print-dialog]) .print-page * {
     visibility: visible;
   }
 
   .print-page {
-    position: absolute;
-    left: 0;
-    top: 0;
-    width: 100% !important;
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
     max-width: none !important;
-    height: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    border-radius: 0 !important;
     box-shadow: none !important;
+    overflow: hidden;
     page-break-inside: avoid;
+    page-break-after: avoid;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
 
-  .print-page svg {
+  .print-tree {
     width: 100% !important;
-    height: auto !important;
+    height: 100% !important;
+    max-width: none !important;
+    aspect-ratio: auto !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .print-tree > img {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover;
+  }
+
+  .print-page svg,
+  .print-dialog-sheet svg {
+    width: 100% !important;
+    height: 100% !important;
   }
 
   .no-print {

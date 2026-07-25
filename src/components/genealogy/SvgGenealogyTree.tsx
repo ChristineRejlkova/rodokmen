@@ -2,9 +2,11 @@
 
 import { useEffect, useMemo, useState } from "react";
 
+import type { DateFormatMode } from "@/lib/genealogy/format-date";
 import { personCardDomId } from "@/lib/genealogy/person-card-dom";
 import type { RelativeKind } from "@/lib/genealogy/person-mutations";
 import {
+  computeCommonAncestorHighlight,
   computeSvgTreeLayout,
   getLayoutMetrics,
   getLineageEdgeIds,
@@ -16,12 +18,21 @@ import type { GedcomPersonRecord } from "@/types/gedcom-frontend";
 
 import { PersonCard } from "./PersonCard";
 
+const COMPARE_GOLD = "#b45309";
+const COMPARE_GOLD_SOFT = "#d97706";
+
 type SvgGenealogyTreeProps = {
   individuals: GedcomPersonRecord[];
   generations: EditorGeneration[];
   template: TreeTemplateId;
   rootPersonId: string;
+  highlightedPersonId?: string | null;
+  dateFormat?: DateFormatMode;
+  compareMode?: boolean;
+  comparePersonAId?: string | null;
+  comparePersonBId?: string | null;
   onEditPerson?: (person: GedcomPersonRecord) => void;
+  onSelectForCompare?: (person: GedcomPersonRecord) => void;
   onAddRelative?: (
     anchorPerson: GedcomPersonRecord,
     kind: RelativeKind,
@@ -44,11 +55,17 @@ function useCompactViewport() {
 }
 
 export function SvgGenealogyTree({
-  individuals: _individuals,
+  individuals,
   generations,
   template,
   rootPersonId,
+  highlightedPersonId = null,
+  dateFormat = "numeric",
+  compareMode = false,
+  comparePersonAId = null,
+  comparePersonBId = null,
   onEditPerson,
+  onSelectForCompare,
   onAddRelative,
   onFillEmptySlot,
 }: SvgGenealogyTreeProps) {
@@ -58,7 +75,6 @@ export function SvgGenealogyTree({
 
   const templateConfig = TREE_TEMPLATES[template];
   const { palette } = templateConfig;
-  const flowsDown = template === "roots";
 
   const layout = useMemo(
     () => computeSvgTreeLayout(generations, template, isCompact),
@@ -67,9 +83,30 @@ export function SvgGenealogyTree({
 
   const metrics = useMemo(() => getLayoutMetrics(isCompact), [isCompact]);
 
-  const activePersonId = pinnedPersonId ?? hoveredPersonId;
+  const compareHighlight = useMemo(() => {
+    if (!comparePersonAId || !comparePersonBId) {
+      return null;
+    }
+
+    return computeCommonAncestorHighlight(
+      comparePersonAId,
+      comparePersonBId,
+      individuals,
+      layout,
+    );
+  }, [comparePersonAId, comparePersonBId, individuals, layout]);
+
+  const isComparing = Boolean(compareHighlight);
+
+  const activePersonId = isComparing
+    ? null
+    : pinnedPersonId ?? hoveredPersonId ?? highlightedPersonId;
 
   const highlightedEdges = useMemo(() => {
+    if (compareHighlight) {
+      return compareHighlight.highlightedEdgeIds;
+    }
+
     if (!activePersonId) {
       return new Set<string>();
     }
@@ -80,9 +117,13 @@ export function SvgGenealogyTree({
       template,
       layout,
     );
-  }, [activePersonId, rootPersonId, template, layout]);
+  }, [activePersonId, compareHighlight, rootPersonId, template, layout]);
 
   const highlightedNodes = useMemo(() => {
+    if (compareHighlight) {
+      return compareHighlight.highlightedNodeKeys;
+    }
+
     if (!activePersonId) {
       return new Set<string>();
     }
@@ -93,7 +134,7 @@ export function SvgGenealogyTree({
       template,
       layout,
     );
-  }, [activePersonId, rootPersonId, template, layout]);
+  }, [activePersonId, compareHighlight, rootPersonId, template, layout]);
 
   const generationLabels = useMemo(() => {
     return generations.map((generation, generationIndex) => {
@@ -112,7 +153,7 @@ export function SvgGenealogyTree({
         top: cardTop - metrics.labelHeight,
       };
     });
-  }, [flowsDown, generations, layout.nodes, metrics.cardHeight, metrics.labelHeight]);
+  }, [generations, layout.nodes, metrics.cardHeight, metrics.labelHeight]);
 
   const rootNode = layout.nodeByPersonId.get(rootPersonId);
 
@@ -147,6 +188,7 @@ export function SvgGenealogyTree({
         {layout.edges.map((edge) => {
           const isHighlighted = highlightedEdges.has(edge.id);
           const isTrunk = edge.kind === "trunk";
+          const dimOthers = isComparing && !isHighlighted;
 
           return (
             <path
@@ -154,30 +196,45 @@ export function SvgGenealogyTree({
               d={edge.path}
               fill="none"
               stroke={
-                isHighlighted
-                  ? isTrunk
-                    ? palette.trunkHighlight
-                    : palette.branchHighlight
-                  : isTrunk
-                    ? palette.trunk
-                    : palette.branch
+                isComparing && isHighlighted
+                  ? COMPARE_GOLD
+                  : isHighlighted
+                    ? isTrunk
+                      ? palette.trunkHighlight
+                      : palette.branchHighlight
+                    : isTrunk
+                      ? palette.trunk
+                      : palette.branch
               }
               strokeWidth={
-                isHighlighted
-                  ? isTrunk
-                    ? metrics.trunkStroke + 2
-                    : metrics.branchStroke + 1.5
-                  : isTrunk
-                    ? metrics.trunkStroke
-                    : metrics.branchStroke
+                isComparing && isHighlighted
+                  ? metrics.branchStroke + 3
+                  : isHighlighted
+                    ? isTrunk
+                      ? metrics.trunkStroke + 2
+                      : metrics.branchStroke + 1.5
+                    : isTrunk
+                      ? metrics.trunkStroke
+                      : metrics.branchStroke
               }
               strokeLinecap="round"
               strokeLinejoin="round"
-              opacity={isHighlighted ? 1 : isTrunk ? 0.9 : 0.75}
+              opacity={
+                dimOthers
+                  ? 0.15
+                  : isHighlighted
+                    ? 1
+                    : isTrunk
+                      ? 0.9
+                      : 0.75
+              }
               style={{
-                filter: isHighlighted
-                  ? "drop-shadow(0 0 6px rgba(245, 158, 11, 0.35))"
-                  : undefined,
+                filter:
+                  isComparing && isHighlighted
+                    ? "drop-shadow(0 0 8px rgba(180, 83, 9, 0.55))"
+                    : isHighlighted
+                      ? "drop-shadow(0 0 6px rgba(245, 158, 11, 0.35))"
+                      : undefined,
                 transition:
                   "stroke 180ms ease, stroke-width 180ms ease, opacity 180ms ease",
               }}
@@ -188,17 +245,34 @@ export function SvgGenealogyTree({
         {layout.nodes.map((node) => {
           const isHighlighted = highlightedNodes.has(node.key);
           const radius = isCompact ? 5 : 6.5;
+          const dimOthers = isComparing && !isHighlighted;
+          const connectorY =
+            node.branch === "descendants"
+              ? node.anchorBottom.y
+              : node.anchorBottom.y;
 
           return (
             <circle
               key={`node-${node.key}`}
               cx={node.x}
-              cy={flowsDown ? node.anchorBottom.y : node.anchorTop.y}
+              cy={connectorY}
               r={radius}
-              fill={isHighlighted ? palette.nodeHighlight : palette.node}
-              stroke={isHighlighted ? palette.branchHighlight : palette.trunk}
+              fill={
+                isComparing && isHighlighted
+                  ? COMPARE_GOLD_SOFT
+                  : isHighlighted
+                    ? palette.nodeHighlight
+                    : palette.node
+              }
+              stroke={
+                isComparing && isHighlighted
+                  ? COMPARE_GOLD
+                  : isHighlighted
+                    ? palette.branchHighlight
+                    : palette.trunk
+              }
               strokeWidth={isHighlighted ? 2 : 1.5}
-              opacity={node.person ? 1 : 0.35}
+              opacity={dimOthers ? 0.15 : node.person ? 1 : 0.35}
             />
           );
         })}
@@ -206,15 +280,11 @@ export function SvgGenealogyTree({
         {rootNode ? (
           <ellipse
             cx={rootNode.x}
-            cy={
-              flowsDown
-                ? rootNode.anchorBottom.y + 14
-                : rootNode.anchorTop.y - 14
-            }
+            cy={rootNode.y + metrics.cardHeight / 2 + 14}
             rx={isCompact ? 18 : 24}
             ry={isCompact ? 8 : 10}
             fill={palette.trunk}
-            opacity={0.35}
+            opacity={isComparing ? 0.12 : 0.35}
           />
         ) : null}
       </svg>
@@ -228,6 +298,7 @@ export function SvgGenealogyTree({
               left: metrics.paddingX,
               width: layout.width - metrics.paddingX * 2,
               top: item.top,
+              opacity: isComparing ? 0.35 : 1,
             }}
           >
             <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-400">
@@ -242,41 +313,65 @@ export function SvgGenealogyTree({
 
       {layout.nodes.map((node) => {
         const generation = generations[node.generationIndex];
+        const isSelected =
+          Boolean(node.personId) &&
+          (node.personId === comparePersonAId ||
+            node.personId === comparePersonBId ||
+            Boolean(
+              compareHighlight?.ancestorIds.includes(node.personId ?? ""),
+            ));
+        const isOnComparePath =
+          Boolean(node.personId) &&
+          Boolean(compareHighlight?.highlightedPersonIds.has(node.personId!));
+        const isDimmed = isComparing && !isOnComparePath;
 
         return (
           <div
             key={node.key}
             id={node.person ? personCardDomId(node.person.id) : undefined}
-            className="absolute"
+            className="person-card absolute"
             style={{
               left: node.x - metrics.cardWidth / 2,
               top: node.y - metrics.cardHeight / 2,
               width: metrics.cardWidth,
             }}
             onPointerEnter={() => {
-              if (node.personId) {
+              if (!compareMode && node.personId) {
                 setHoveredPersonId(node.personId);
               }
             }}
             onPointerLeave={() => {
-              if (node.personId && pinnedPersonId !== node.personId) {
+              if (
+                !compareMode &&
+                node.personId &&
+                pinnedPersonId !== node.personId
+              ) {
                 setHoveredPersonId(null);
               }
             }}
             onPointerDown={() => {
-              if (node.personId) {
-                setPinnedPersonId((current) =>
-                  current === node.personId ? null : node.personId,
-                );
+              if (compareMode || !node.personId) {
+                return;
               }
+
+              setPinnedPersonId((current) =>
+                current === node.personId ? null : node.personId,
+              );
             }}
           >
             <PersonCard
               person={node.person}
+              dateFormat={dateFormat}
+              selectionMode={compareMode}
+              isCompareSelected={isSelected}
+              isCompareDimmed={isDimmed}
               isLineageHighlighted={
-                node.personId ? highlightedNodes.has(node.key) : false
+                !isComparing && node.personId
+                  ? highlightedNodes.has(node.key)
+                  : isOnComparePath && !isSelected
               }
               onEdit={onEditPerson}
+              onSelectForCompare={onSelectForCompare}
               onAddRelative={(kind) => {
                 if (node.person) {
                   onAddRelative?.(node.person, kind);
