@@ -4,8 +4,10 @@ import { Download, Loader2, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { AdaptiveArtTree } from "@/components/genealogy/AdaptiveArtTree";
+import { FamilyTree } from "@/components/genealogy/family-tree/FamilyTree";
 import { downloadRodokmenPdf } from "@/lib/genealogy/print/export-pdf";
 import type { DateFormatMode } from "@/lib/genealogy/format-date";
+import { toFamilyTreePersons } from "@/lib/genealogy/family-tree/from-gedcom";
 import {
   EXPORT_DPI,
   getPaperSpecWithPixels,
@@ -38,6 +40,29 @@ export function PrintDialog({
   const exportRef = useRef<HTMLDivElement>(null);
 
   const paper = useMemo(() => getPaperSpecWithPixels(format), [format]);
+  const usePedigreeTemplate = template === "roots";
+  const familyTreePersons = useMemo(
+    () => toFamilyTreePersons(persons, dateFormat),
+    [persons, dateFormat],
+  );
+
+  const treePreview = usePedigreeTemplate ? (
+    <FamilyTree
+      persons={familyTreePersons}
+      rootId={rootId}
+      disableInteraction
+      className="h-full w-full"
+    />
+  ) : (
+    <AdaptiveArtTree
+      persons={persons}
+      rootId={rootId}
+      template={template}
+      dateFormat={dateFormat}
+      fillParent
+      className="h-full w-full"
+    />
+  );
 
   useEffect(() => {
     if (!isOpen) {
@@ -175,19 +200,17 @@ export function PrintDialog({
             className="mx-auto transition-[max-width] duration-300 ease-out"
             style={{ maxWidth: paper.previewMaxWidth }}
           >
-            <div className="relative aspect-[420/297] w-full overflow-hidden rounded-sm bg-[#FBF9F5] shadow-[0_20px_60px_rgba(0,0,0,0.18)] ring-1 ring-black/10">
+            <div
+              className={[
+                "relative w-full overflow-hidden rounded-sm bg-[#FBF9F5] shadow-[0_20px_60px_rgba(0,0,0,0.18)] ring-1 ring-black/10",
+                usePedigreeTemplate ? "aspect-[3/2]" : "aspect-[420/297]",
+              ].join(" ")}
+            >
               <div className="pointer-events-none absolute left-3 top-3 z-30 rounded-md bg-black/55 px-2.5 py-1 text-[11px] font-medium tracking-wide text-white">
                 {paper.label} · náhled
               </div>
 
-              <AdaptiveArtTree
-                persons={persons}
-                rootId={rootId}
-                template={template}
-                dateFormat={dateFormat}
-                fillParent
-                className="h-full w-full"
-              />
+              {treePreview}
             </div>
 
             <p className="mt-3 text-center text-xs text-slate-600">
@@ -240,14 +263,7 @@ export function PrintDialog({
           height: paper.exportHeightPx,
         }}
       >
-        <AdaptiveArtTree
-          persons={persons}
-          rootId={rootId}
-          template={template}
-          dateFormat={dateFormat}
-          fillParent
-          className="h-full w-full"
-        />
+        {treePreview}
       </div>
     </div>
   );
