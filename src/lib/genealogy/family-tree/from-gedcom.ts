@@ -17,6 +17,9 @@ export function toFamilyTreePersons(
     deathDate: person.deathDate
       ? formatDate(person.deathDate, dateFormat)
       : undefined,
+    marriedDate: person.marriageDate
+      ? formatDate(person.marriageDate, dateFormat)
+      : undefined,
     gender: person.gender,
     parents: {
       fatherId: person.fatherId ?? undefined,

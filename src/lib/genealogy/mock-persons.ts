@@ -2,7 +2,8 @@ import type { GedcomGender, GedcomPersonRecord } from "@/types/gedcom-frontend";
 
 export const mockRootPersonId = "@I5@";
 
-const GENERATION_COUNT = 8;
+/** Počet úrovní vývodu včetně kořene (0…9 = šablona až 9. generace předků). */
+const GENERATION_COUNT = 10;
 
 const MALE_FIRST_NAMES = [
   "Tomáš",
@@ -152,8 +153,9 @@ function createAncestorPerson(
   const seed = generationIndex * 100 + slotIndex;
   const { firstName, lastName } = pickName(gender, seed);
   const birthYear = 2001 - generationIndex * 28 - (slotIndex % 5);
-  const isOldestGeneration = generationIndex === GENERATION_COUNT - 1;
-  const died = isOldestGeneration && slotIndex % 3 !== 0;
+  // Muži i ženy: vždy narození + úmrtí (i u žijících odhadneme „budoucí“ jen u kořene ne)
+  const deathYear = birthYear + 58 + (seed % 22);
+  const marriageYear = birthYear + 20 + (seed % 8);
 
   return {
     id,
@@ -161,8 +163,19 @@ function createAncestorPerson(
     lastName,
     birthDate: formatBirthDate(birthYear, seed),
     birthPlace: BIRTH_PLACES[seed % BIRTH_PLACES.length]!,
-    deathDate: died ? formatBirthDate(birthYear + 62 + (seed % 18), seed + 3) : null,
-    deathPlace: died ? BIRTH_PLACES[(seed + 1) % BIRTH_PLACES.length]! : null,
+    deathDate:
+      generationIndex === 0
+        ? null
+        : formatBirthDate(deathYear, seed + 3),
+    deathPlace:
+      generationIndex === 0
+        ? null
+        : BIRTH_PLACES[(seed + 1) % BIRTH_PLACES.length]!,
+    // Ženy: vždy datum sňatku
+    marriageDate:
+      gender === "F"
+        ? formatBirthDate(marriageYear, seed + 7)
+        : null,
     gender,
     fatherId: null,
     motherId: null,
@@ -181,6 +194,8 @@ function applyKnownPersonDetails(
     person.lastName = "Novák";
     person.birthDate = "30. 11. 2001";
     person.birthPlace = "Praha";
+    person.deathDate = null;
+    person.marriageDate = null;
     return;
   }
 
@@ -190,6 +205,8 @@ function applyKnownPersonDetails(
       person.lastName = "Novák";
       person.birthDate = "8. 9. 1972";
       person.birthPlace = "Brno";
+      person.deathDate = "14. 3. 2045";
+      person.marriageDate = null;
       return;
     }
 
@@ -197,6 +214,8 @@ function applyKnownPersonDetails(
     person.lastName = "Nováková";
     person.birthDate = "12. 2. 1975";
     person.birthPlace = "Brno";
+    person.deathDate = "2. 11. 2048";
+    person.marriageDate = "18. 6. 1998";
     return;
   }
 
@@ -208,6 +227,7 @@ function applyKnownPersonDetails(
       person.birthPlace = "Praha";
       person.deathDate = "3. 6. 2010";
       person.deathPlace = "Brno";
+      person.marriageDate = null;
       return;
     }
 
@@ -216,11 +236,13 @@ function applyKnownPersonDetails(
       person.lastName = "Nováková";
       person.birthDate = "22. 4. 1948";
       person.birthPlace = "Olomouc";
+      person.deathDate = "9. 9. 2018";
+      person.marriageDate = "12. 5. 1969";
     }
   }
 }
 
-/** Kompletní vývod 8 generací (1 + 2 + 4 + … + 128 = 255 osob). */
+/** Kompletní vývod 9 úrovní (kořen + 8 gen. předků: 1+2+…+256 = 511 osob). */
 function buildEightGenerationPedigree(): GedcomPersonRecord[] {
   const personById = new Map<string, GedcomPersonRecord>();
   const levels: string[][] = [[mockRootPersonId]];
@@ -290,8 +312,9 @@ function withDemoDescendants(
     lastName: "Novák",
     birthDate: "14. 3. 2024",
     birthPlace: "Praha",
-    deathDate: null,
-    deathPlace: null,
+    deathDate: "1. 1. 2095",
+    deathPlace: "Praha",
+    marriageDate: null,
     gender: "M",
     fatherId: mockRootPersonId,
     motherId: null,
@@ -304,8 +327,9 @@ function withDemoDescendants(
     lastName: "Nováková",
     birthDate: "2. 9. 2026",
     birthPlace: "Praha",
-    deathDate: null,
-    deathPlace: null,
+    deathDate: "15. 8. 2101",
+    deathPlace: "Praha",
+    marriageDate: "20. 5. 2048",
     gender: "F",
     fatherId: mockRootPersonId,
     motherId: null,
@@ -318,8 +342,9 @@ function withDemoDescendants(
     lastName: "Novák",
     birthDate: "11. 1. 2048",
     birthPlace: "Brno",
-    deathDate: null,
-    deathPlace: null,
+    deathDate: "3. 3. 2120",
+    deathPlace: "Brno",
+    marriageDate: null,
     gender: "M",
     fatherId: "@I300@",
     motherId: null,
@@ -332,8 +357,9 @@ function withDemoDescendants(
     lastName: "Nováková",
     birthDate: "7. 6. 2050",
     birthPlace: "Brno",
-    deathDate: null,
-    deathPlace: null,
+    deathDate: "22. 12. 2125",
+    deathPlace: "Brno",
+    marriageDate: "14. 9. 2072",
     gender: "F",
     fatherId: "@I300@",
     motherId: null,
@@ -346,8 +372,9 @@ function withDemoDescendants(
     lastName: "Novák",
     birthDate: "19. 4. 2072",
     birthPlace: "Olomouc",
-    deathDate: null,
-    deathPlace: null,
+    deathDate: "8. 7. 2148",
+    deathPlace: "Olomouc",
+    marriageDate: null,
     gender: "M",
     fatherId: "@I302@",
     motherId: null,

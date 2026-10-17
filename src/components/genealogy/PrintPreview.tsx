@@ -1,11 +1,9 @@
 "use client";
 
-import { useMemo } from "react";
-
 import { AdaptiveArtTree } from "@/components/genealogy/AdaptiveArtTree";
-import { FamilyTree } from "@/components/genealogy/family-tree/FamilyTree";
+import { RodokmenSvgPreviewView } from "@/components/genealogy/RodokmenSvgPreview";
+import { useRodokmenFilledImage } from "@/lib/genealogy/family-tree/use-rodokmen-filled-image";
 import type { DateFormatMode } from "@/lib/genealogy/format-date";
-import { toFamilyTreePersons } from "@/lib/genealogy/family-tree/from-gedcom";
 import type { TreeTemplateId } from "@/lib/genealogy/tree-templates";
 import type { GedcomPersonRecord } from "@/types/gedcom-frontend";
 
@@ -22,27 +20,29 @@ export function PrintPreview({
   template,
   dateFormat = "numeric",
 }: PrintPreviewProps) {
-  const familyTreePersons = useMemo(
-    () => toFamilyTreePersons(persons, dateFormat),
-    [persons, dateFormat],
+  const useRodokmenSvg = template === "roots";
+  const filled = useRodokmenFilledImage(
+    persons,
+    rootId,
+    dateFormat,
+    useRodokmenSvg,
   );
 
-  const usePedigreeTemplate = template === "roots";
-
   return (
-    <div className="flex flex-1 flex-col items-center overflow-auto bg-[#F5F3EF] p-4 sm:p-8">
+    <div className="flex min-h-0 flex-1 flex-col bg-[#E8E4DE]">
       <div
         className={[
-          "print-page w-full overflow-hidden rounded-xl bg-[#FBF9F5] shadow-sm ring-1 ring-[#E8E2D8]",
-          usePedigreeTemplate
-            ? "max-w-5xl aspect-[3/2]"
-            : "max-w-6xl aspect-[420/297]",
+          "print-page relative w-full min-h-0 flex-1 overflow-hidden",
+          useRodokmenSvg
+            ? ""
+            : "mx-auto my-4 max-w-6xl aspect-[420/297] self-center rounded-xl bg-[#FBF9F5] shadow-sm ring-1 ring-[#E8E2D8] sm:my-8",
         ].join(" ")}
       >
-        {usePedigreeTemplate ? (
-          <FamilyTree
-            persons={familyTreePersons}
-            rootId={rootId}
+        {useRodokmenSvg ? (
+          <RodokmenSvgPreviewView
+            svgMarkup={filled.svgMarkup}
+            isLoading={filled.isLoading}
+            error={filled.error}
             className="h-full w-full"
           />
         ) : (

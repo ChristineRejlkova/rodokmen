@@ -34,7 +34,7 @@ export function PrintTemplateManager({
                 Tiskový náhled
               </h2>
               <p className="text-sm text-slate-500">
-                Náhled rodokmenu a stažení PDF na A3 nebo A2 na šířku.
+                Náhled a stažení PDF pro tiskárnu (A2 / A1, 300 DPI).
               </p>
             </div>
 

@@ -1,0 +1,19 @@
+---
+description: Text ve slotech šablony rodokmenu — vždy přizpůsobit velikosti a paddingu
+globs:
+  - scripts/fill_rodokmen_slots.py
+  - src/components/genealogy/RodokmenSvgPreview.tsx
+  - src/lib/genealogy/family-tree/to-rodokmen-template-people.ts
+  - src/app/api/rodokmen/**
+alwaysApply: true
+---
+
+# Text ve slotech rodokmenu
+
+Při vyplňování šablony (`sablona_rodokmen_2.svg` / `fill_rodokmen_slots.py`) **vždy**:
+
+1. **Přizpůsob text slotu** — font-size (a zkrácení jména) musí vycházet z rozměrů konkrétního slotu, ne z pevné velikosti.
+2. **Dodržuj dostatečný padding** — text nesmí sahat k okrajům kartičky. Užitná plocha max. **~80 %** (`SLOT_PAD_X/Y ≈ 0.20`). Odhad šířky písma raději nadsadit (`CHAR_WIDTH_EM≥0.65`).
+3. **Více řádků** — řádky se musí vejít společně včetně mezer; nejdřív zmenši font, pak ořízni s „…“.
+4. **Generace (text)** — gen 0–4: jméno + data; gen 5+: křestní / příjmení / data. Data: 1. řádek `* narození † úmrtí`, 2. řádek `∞ svatba` (u žen).
+5. **Generace (data)** — gen 6 v šabloně není. Gen 7 = 2 řádky (muži 0–31, ženy 32–63 = rodiče gen 5). Gen 8 = 4 řádky / 128 slotů: rodiče mužů z gen 7 (0–63), pak rodiče žen z gen 7 (64–127).

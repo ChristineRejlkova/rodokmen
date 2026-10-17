@@ -11,7 +11,11 @@ const GENERATION_LABELS = [
   "6. generace",
   "7. generace",
   "8. generace",
+  "9. generace",
 ] as const;
+
+/** Kořen + 9 generací předků (shodné s mock / šablonou rodokmenu). */
+const ANCESTOR_MAX_DEPTH = 10;
 
 function buildParentMap(persons: GedcomPersonRecord[]) {
   const parentsOf = new Map<string, string[]>();
@@ -53,7 +57,7 @@ function collectPedigreeIds(
   rootId: string,
   parentsOf: Map<string, string[]>,
   personById: Map<string, GedcomPersonRecord>,
-  maxDepth = 8,
+  maxDepth = ANCESTOR_MAX_DEPTH,
 ): string[][] {
   const levels: string[][] = [[rootId]];
 

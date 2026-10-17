@@ -1,48 +1,73 @@
-import type { LayoutEdge } from "@/lib/genealogy/family-tree/types";
+import type {
+  LayoutEdge,
+  LayoutFork,
+  LayoutNode,
+} from "@/lib/genealogy/family-tree/types";
 
 type RootPathProps = {
   edge: LayoutEdge;
 };
 
-/** Bézier kořenová linie dítě → rodič s organickým stroke. */
+type RootForkProps = {
+  fork: LayoutFork;
+};
+
+type BranchLeavesProps = {
+  nodes: LayoutNode[];
+};
+
 export function RootPath({ edge }: RootPathProps) {
+  const useFilter = edge.strokeWidth >= 2;
+
   return (
     <path
       d={edge.path}
       fill="none"
-      stroke="#3d2817"
-      strokeOpacity={0.85}
+      stroke={edge.strokeColor}
+      strokeOpacity={edge.strokeOpacity}
       strokeWidth={edge.strokeWidth}
       strokeLinecap="round"
       strokeLinejoin="round"
-      filter="url(#organic-root-filter)"
-      vectorEffect="non-scaling-stroke"
+      filter={useFilter ? "url(#organic-root-filter)" : undefined}
     />
   );
 }
 
-/** SVG filtr pro mírně zvlněné, ručně kreslené kořeny. */
+export function RootFork({ fork }: RootForkProps) {
+  return (
+    <g className="root-fork" aria-hidden>
+      <RootPath edge={fork.leftEdge} />
+      <RootPath edge={fork.rightEdge} />
+    </g>
+  );
+}
+
+export function BranchLeaves(_props: BranchLeavesProps) {
+  return null;
+}
+
 export function OrganicRootFilter() {
   return (
     <filter
       id="organic-root-filter"
-      x="-8%"
-      y="-8%"
-      width="116%"
-      height="116%"
+      x="-12%"
+      y="-12%"
+      width="124%"
+      height="124%"
       filterUnits="objectBoundingBox"
+      colorInterpolationFilters="sRGB"
     >
       <feTurbulence
         type="fractalNoise"
-        baseFrequency="0.04"
+        baseFrequency="0.03"
         numOctaves={2}
-        seed={7}
+        seed={5}
         result="noise"
       />
       <feDisplacementMap
         in="SourceGraphic"
         in2="noise"
-        scale={2.4}
+        scale={2}
         xChannelSelector="R"
         yChannelSelector="G"
       />

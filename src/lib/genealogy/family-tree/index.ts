@@ -1,16 +1,36 @@
 export {
+  FAMILY_TREE_ASSETS,
   FAMILY_TREE_CANVAS,
+  FAMILY_TREE_LAYOUT,
+  type CanvasMetrics,
   type FamilyTreeGender,
   type FamilyTreePerson,
   type FamilyTreeSlot,
   type LayoutEdge,
+  type LayoutFork,
   type LayoutNode,
   type LayoutPoint,
+  type NodeLabelMode,
   type TreeLayoutResult,
 } from "./types";
 export {
+  angleForSlot,
   buildPedigreeSlots,
+  clampWidthForGeneration,
+  computeCanvasMetrics,
   computeFamilyTreeLayout,
+  frameSizeForGeneration,
+  generationBaseY,
+  generationLabel,
+  generationLabelShort,
+  metricsForGeneration,
+  nodeY,
+  parabolicYOffset,
+  polarToCartesian,
+  radiusForGeneration,
+  staggerOffset,
   useTreeLayout,
+  zigzagY,
 } from "./useTreeLayout";
 export { toFamilyTreePersons } from "./from-gedcom";
+export { downloadPanoramicTreePdf } from "./export-panoramic-pdf";

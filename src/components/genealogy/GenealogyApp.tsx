@@ -31,7 +31,6 @@ import {
   DEFAULT_TREE_TEMPLATE,
   type TreeTemplateId,
 } from "@/lib/genealogy/tree-templates";
-import { resolveRootPersonId } from "@/lib/genealogy/person-utils";
 import type { AppView } from "@/types/rodokmen";
 import type { GedcomPersonRecord } from "@/types/gedcom-frontend";
 
@@ -270,10 +269,12 @@ export function GenealogyApp() {
 
       try {
         const imported = await importGedcomFile(file);
+        // Nepředávat staré rootId (např. mock @I5@) — v GEDCOM často existuje
+        // stejné ID u jiné osoby a vývod se ořízne na pár generací.
         setPersons(imported.persons);
-        setRootId(
-          resolveRootPersonId(imported.persons, rootId),
-        );
+        setRootId(imported.rootId);
+        setHighlightedPersonId(imported.rootId);
+        setPendingFocusId(imported.rootId);
         setDialogState(null);
         clearCompareSelection();
         setView("editor");
@@ -287,7 +288,7 @@ export function GenealogyApp() {
         setIsImporting(false);
       }
     },
-    [clearCompareSelection, rootId],
+    [clearCompareSelection],
   );
 
   const activePerson = dialogState?.person ?? null;

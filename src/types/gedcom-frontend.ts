@@ -8,6 +8,8 @@ export type GedcomPersonRecord = {
   birthPlace: string | null;
   deathDate: string | null;
   deathPlace: string | null;
+  /** Datum sňatku (zejména u žen v tiskové šabloně). */
+  marriageDate: string | null;
   gender: GedcomGender;
   fatherId: string | null;
   motherId: string | null;

@@ -1,0 +1,475 @@
+{
+  "people": [
+    {
+      "name": "Jan Novák",
+      "birth": "12. 5. 1985",
+      "generation": 0,
+      "slot_index": 0,
+      "gender": "M",
+      "death": "2047"
+    },
+    {
+      "name": "Petr Novák",
+      "birth": "3. 2. 1960",
+      "death": "2019",
+      "generation": 1,
+      "slot_index": 0,
+      "gender": "M"
+    },
+    {
+      "name": "Eva Nováková",
+      "birth": "14. 8. 1962",
+      "generation": 1,
+      "slot_index": 1,
+      "gender": "F",
+      "death": "2027",
+      "marriage": "1984"
+    },
+    {
+      "name": "Josef Novák",
+      "birth": "1935",
+      "death": "2001",
+      "generation": 2,
+      "slot_index": 0,
+      "gender": "M"
+    },
+    {
+      "name": "Marie Nováková",
+      "birth": "1938",
+      "death": "2010",
+      "generation": 2,
+      "slot_index": 1,
+      "gender": "F",
+      "marriage": "1960"
+    },
+    {
+      "name": "Karel Svoboda",
+      "birth": "1936",
+      "generation": 2,
+      "slot_index": 2,
+      "gender": "M",
+      "death": "1998"
+    },
+    {
+      "name": "Anna Svobodová",
+      "birth": "1940",
+      "generation": 2,
+      "slot_index": 3,
+      "gender": "F",
+      "death": "2005",
+      "marriage": "1962"
+    },
+    {
+      "name": "František Novák",
+      "birth": "1910",
+      "generation": 3,
+      "slot_index": 0,
+      "gender": "M",
+      "death": "1972"
+    },
+    {
+      "name": "Božena Nováková",
+      "birth": "1912",
+      "generation": 3,
+      "slot_index": 1,
+      "gender": "F",
+      "death": "1977",
+      "marriage": "1934"
+    },
+    {
+      "name": "Václav Dvořák",
+      "birth": "1908",
+      "generation": 3,
+      "slot_index": 2,
+      "gender": "M",
+      "death": "1970"
+    },
+    {
+      "name": "Helena Dvořáková",
+      "birth": "1911",
+      "generation": 3,
+      "slot_index": 3,
+      "gender": "F",
+      "death": "1976",
+      "marriage": "1933"
+    },
+    {
+      "name": "Antonín Svoboda",
+      "birth": "1909",
+      "generation": 3,
+      "slot_index": 4,
+      "gender": "M",
+      "death": "1971"
+    },
+    {
+      "name": "Ludmila Svobodová",
+      "birth": "1913",
+      "generation": 3,
+      "slot_index": 5,
+      "gender": "F",
+      "death": "1978",
+      "marriage": "1935"
+    },
+    {
+      "name": "Jaroslav Černý",
+      "birth": "1907",
+      "generation": 3,
+      "slot_index": 6,
+      "gender": "M",
+      "death": "1969"
+    },
+    {
+      "name": "Věra Černá",
+      "birth": "1914",
+      "generation": 3,
+      "slot_index": 7,
+      "gender": "F",
+      "death": "1979",
+      "marriage": "1936"
+    },
+    {
+      "name": "Matěj Novák",
+      "birth": "1885",
+      "death": "1955",
+      "generation": 4,
+      "slot_index": 0,
+      "gender": "M"
+    },
+    {
+      "name": "Terezie Nováková",
+      "birth": "1888",
+      "death": "1962",
+      "generation": 4,
+      "slot_index": 1,
+      "gender": "F",
+      "marriage": "1910"
+    },
+    {
+      "name": "Jakub Dvořák",
+      "birth": "1884",
+      "generation": 4,
+      "slot_index": 2,
+      "gender": "M",
+      "death": "1946"
+    },
+    {
+      "name": "Anežka Dvořáková",
+      "birth": "1887",
+      "generation": 4,
+      "slot_index": 3,
+      "gender": "F",
+      "death": "1952",
+      "marriage": "1909"
+    },
+    {
+      "name": "Prokop Svoboda",
+      "birth": "1883",
+      "generation": 4,
+      "slot_index": 4,
+      "gender": "M",
+      "death": "1945"
+    },
+    {
+      "name": "Kateřina Svobodová",
+      "birth": "1886",
+      "generation": 4,
+      "slot_index": 5,
+      "gender": "F",
+      "death": "1951",
+      "marriage": "1908"
+    },
+    {
+      "name": "Šimon Černý",
+      "birth": "1882",
+      "generation": 4,
+      "slot_index": 6,
+      "gender": "M",
+      "death": "1944"
+    },
+    {
+      "name": "Dorota Černá",
+      "birth": "1889",
+      "generation": 4,
+      "slot_index": 7,
+      "gender": "F",
+      "death": "1954",
+      "marriage": "1911"
+    },
+    {
+      "name": "Bartoloměj Novák",
+      "birth": "1860",
+      "generation": 5,
+      "slot_index": 0,
+      "gender": "M",
+      "death": "1922"
+    },
+    {
+      "name": "Rozálie Nováková",
+      "birth": "1862",
+      "generation": 5,
+      "slot_index": 1,
+      "gender": "F",
+      "death": "1927",
+      "marriage": "1884"
+    },
+    {
+      "name": "Ignác Dvořák",
+      "birth": "1859",
+      "generation": 5,
+      "slot_index": 2,
+      "gender": "M",
+      "death": "1921"
+    },
+    {
+      "name": "Apolena Dvořáková",
+      "birth": "1861",
+      "generation": 5,
+      "slot_index": 3,
+      "gender": "F",
+      "death": "1926",
+      "marriage": "1883"
+    },
+    {
+      "name": "Vojtěch Novák",
+      "birth": "1835",
+      "death": "1901",
+      "generation": 6,
+      "slot_index": 0,
+      "gender": "M"
+    },
+    {
+      "name": "Justýna Nováková",
+      "birth": "1838",
+      "death": "1908",
+      "generation": 6,
+      "slot_index": 1,
+      "gender": "F",
+      "marriage": "1860"
+    },
+    {
+      "name": "Cyril Dvořák",
+      "birth": "1834",
+      "generation": 6,
+      "slot_index": 2,
+      "gender": "M",
+      "death": "1896"
+    },
+    {
+      "name": "Perpetua Dvořáková",
+      "birth": "1837",
+      "generation": 6,
+      "slot_index": 3,
+      "gender": "F",
+      "death": "1902",
+      "marriage": "1859"
+    },
+    {
+      "name": "Mikuláš Novák",
+      "birth": "1810",
+      "death": "1878",
+      "generation": 7,
+      "slot_index": 0,
+      "gender": "M"
+    },
+    {
+      "name": "Benedikt Dvořák",
+      "birth": "1808",
+      "death": "1875",
+      "generation": 7,
+      "slot_index": 1,
+      "gender": "M"
+    },
+    {
+      "name": "Metoděj Svoboda",
+      "birth": "1812",
+      "generation": 7,
+      "slot_index": 2,
+      "gender": "M",
+      "death": "1874"
+    },
+    {
+      "name": "Florián Černý",
+      "birth": "1809",
+      "generation": 7,
+      "slot_index": 3,
+      "gender": "M",
+      "death": "1871"
+    },
+    {
+      "name": "Severin Procházka",
+      "birth": "1811",
+      "generation": 7,
+      "slot_index": 4,
+      "gender": "M",
+      "death": "1873"
+    },
+    {
+      "name": "Řehoř Kučera",
+      "birth": "1807",
+      "generation": 7,
+      "slot_index": 5,
+      "gender": "M",
+      "death": "1869"
+    },
+    {
+      "name": "Valentýn Veselý",
+      "birth": "1813",
+      "generation": 7,
+      "slot_index": 6,
+      "gender": "M",
+      "death": "1875"
+    },
+    {
+      "name": "Bonifác Horák",
+      "birth": "1806",
+      "generation": 7,
+      "slot_index": 7,
+      "gender": "M",
+      "death": "1868"
+    },
+    {
+      "name": "Kunhuta Nováková",
+      "birth": "1814",
+      "death": "1889",
+      "generation": 8,
+      "slot_index": 0,
+      "gender": "F",
+      "marriage": "1836"
+    },
+    {
+      "name": "Scholastika Dvořáková",
+      "birth": "1812",
+      "death": "1885",
+      "generation": 8,
+      "slot_index": 1,
+      "gender": "F",
+      "marriage": "1834"
+    },
+    {
+      "name": "Gertruda Svobodová",
+      "birth": "1815",
+      "generation": 8,
+      "slot_index": 2,
+      "gender": "F",
+      "death": "1880",
+      "marriage": "1837"
+    },
+    {
+      "name": "Walburga Černá",
+      "birth": "1811",
+      "generation": 8,
+      "slot_index": 3,
+      "gender": "F",
+      "death": "1876",
+      "marriage": "1833"
+    },
+    {
+      "name": "Hedvika Procházková",
+      "birth": "1816",
+      "generation": 8,
+      "slot_index": 4,
+      "gender": "F",
+      "death": "1881",
+      "marriage": "1838"
+    },
+    {
+      "name": "Otýlie Kučerová",
+      "birth": "1810",
+      "generation": 8,
+      "slot_index": 5,
+      "gender": "F",
+      "death": "1875",
+      "marriage": "1832"
+    },
+    {
+      "name": "Blažena Veselá",
+      "birth": "1817",
+      "generation": 8,
+      "slot_index": 6,
+      "gender": "F",
+      "death": "1882",
+      "marriage": "1839"
+    },
+    {
+      "name": "Zdislava Horáková",
+      "birth": "1809",
+      "generation": 8,
+      "slot_index": 7,
+      "gender": "F",
+      "death": "1874",
+      "marriage": "1831"
+    },
+    {
+      "name": "Anežka Němcová",
+      "birth": "1813",
+      "generation": 8,
+      "slot_index": 8,
+      "gender": "F",
+      "death": "1878",
+      "marriage": "1835"
+    },
+    {
+      "name": "Ludmila Pokorná",
+      "birth": "1818",
+      "generation": 8,
+      "slot_index": 9,
+      "gender": "F",
+      "death": "1883",
+      "marriage": "1840"
+    },
+    {
+      "name": "Markéta Pospíšilová",
+      "birth": "1814",
+      "generation": 8,
+      "slot_index": 10,
+      "gender": "F",
+      "death": "1879",
+      "marriage": "1836"
+    },
+    {
+      "name": "Alžběta Králová",
+      "birth": "1819",
+      "generation": 8,
+      "slot_index": 11,
+      "gender": "F",
+      "death": "1884",
+      "marriage": "1841"
+    },
+    {
+      "name": "Johana Růžičková",
+      "birth": "1812",
+      "generation": 8,
+      "slot_index": 12,
+      "gender": "F",
+      "death": "1877",
+      "marriage": "1834"
+    },
+    {
+      "name": "Cecilie Benešová",
+      "birth": "1820",
+      "generation": 8,
+      "slot_index": 13,
+      "gender": "F",
+      "death": "1885",
+      "marriage": "1842"
+    },
+    {
+      "name": "Filoména Fialová",
+      "birth": "1815",
+      "generation": 8,
+      "slot_index": 14,
+      "gender": "F",
+      "death": "1880",
+      "marriage": "1837"
+    },
+    {
+      "name": "Rosálie Urbanová",
+      "birth": "1821",
+      "generation": 8,
+      "slot_index": 15,
+      "gender": "F",
+      "death": "1886",
+      "marriage": "1843"
+    }
+  ]
+}

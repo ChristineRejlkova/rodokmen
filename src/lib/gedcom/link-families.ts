@@ -35,6 +35,7 @@ export function linkFamilies(
       birthPlace: individual.birthPlace,
       deathDate: individual.deathDate,
       deathPlace: individual.deathPlace,
+      marriageDate: null,
       gender: resolveGender(individual, null),
       fatherId: null,
       motherId: null,

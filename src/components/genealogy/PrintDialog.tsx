@@ -4,10 +4,11 @@ import { Download, Loader2, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { AdaptiveArtTree } from "@/components/genealogy/AdaptiveArtTree";
-import { FamilyTree } from "@/components/genealogy/family-tree/FamilyTree";
+import { RodokmenSvgPreviewView } from "@/components/genealogy/RodokmenSvgPreview";
+import { useRodokmenFilledImage } from "@/lib/genealogy/family-tree/use-rodokmen-filled-image";
 import { downloadRodokmenPdf } from "@/lib/genealogy/print/export-pdf";
+import { downloadRodokmenSvgPdf } from "@/lib/genealogy/print/export-svg-pdf";
 import type { DateFormatMode } from "@/lib/genealogy/format-date";
-import { toFamilyTreePersons } from "@/lib/genealogy/family-tree/from-gedcom";
 import {
   EXPORT_DPI,
   getPaperSpecWithPixels,
@@ -26,6 +27,8 @@ type PrintDialogProps = {
   onClose: () => void;
 };
 
+const FORMAT_ORDER: PrintPaperFormat[] = ["a2", "a1", "a3"];
+
 export function PrintDialog({
   isOpen,
   persons,
@@ -34,23 +37,25 @@ export function PrintDialog({
   dateFormat = "numeric",
   onClose,
 }: PrintDialogProps) {
-  const [format, setFormat] = useState<PrintPaperFormat>("a3");
+  const [format, setFormat] = useState<PrintPaperFormat>("a2");
   const [isExporting, setIsExporting] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
   const exportRef = useRef<HTMLDivElement>(null);
 
   const paper = useMemo(() => getPaperSpecWithPixels(format), [format]);
-  const usePedigreeTemplate = template === "roots";
-  const familyTreePersons = useMemo(
-    () => toFamilyTreePersons(persons, dateFormat),
-    [persons, dateFormat],
+  const useRodokmenSvg = template === "roots";
+  const filled = useRodokmenFilledImage(
+    persons,
+    rootId,
+    dateFormat,
+    isOpen && useRodokmenSvg,
   );
 
-  const treePreview = usePedigreeTemplate ? (
-    <FamilyTree
-      persons={familyTreePersons}
-      rootId={rootId}
-      disableInteraction
+  const treePreview = useRodokmenSvg ? (
+    <RodokmenSvgPreviewView
+      svgMarkup={filled.svgMarkup}
+      isLoading={filled.isLoading}
+      error={filled.error}
       className="h-full w-full"
     />
   ) : (
@@ -92,18 +97,27 @@ export function PrintDialog({
     }
   }, [format, isOpen]);
 
+  const canDownload =
+    !isExporting &&
+    (!useRodokmenSvg || (Boolean(filled.svgMarkup) && !filled.isLoading));
+
   const handleDownload = useCallback(async () => {
-    const element = exportRef.current;
-
-    if (!element) {
-      setExportError("Nepodařilo se připravit export rodokmenu.");
-      return;
-    }
-
     setIsExporting(true);
     setExportError(null);
 
     try {
+      if (useRodokmenSvg) {
+        if (!filled.svgMarkup) {
+          throw new Error("Nejdřív počkejte na vyplnění šablony rodokmenu.");
+        }
+        await downloadRodokmenSvgPdf(filled.svgMarkup, format);
+        return;
+      }
+
+      const element = exportRef.current;
+      if (!element) {
+        throw new Error("Nepodařilo se připravit export rodokmenu.");
+      }
       await downloadRodokmenPdf(element, format);
     } catch (error) {
       setExportError(
@@ -114,7 +128,7 @@ export function PrintDialog({
     } finally {
       setIsExporting(false);
     }
-  }, [format]);
+  }, [filled.svgMarkup, format, useRodokmenSvg]);
 
   if (!isOpen) {
     return null;
@@ -142,11 +156,11 @@ export function PrintDialog({
               id="print-dialog-title"
               className="text-lg font-semibold text-slate-900"
             >
-              Stáhnout PDF
+              Stáhnout PDF pro tiskárnu
             </h2>
             <p className="mt-0.5 text-sm text-slate-500">
-              Vyberte formát A3 nebo A2 na šířku a stáhněte rodokmen jako PDF (
-              {EXPORT_DPI} DPI).
+              A2 / A1 na šířku v {EXPORT_DPI} DPI — vhodné poslat přímo do
+              tiskárny.
             </p>
           </div>
 
@@ -161,38 +175,36 @@ export function PrintDialog({
           </button>
         </header>
 
-        <div className="flex shrink-0 gap-2 border-b border-slate-100 bg-slate-50 px-4 py-3 sm:px-6">
-          {(Object.keys(PRINT_PAPER_FORMATS) as PrintPaperFormat[]).map(
-            (item) => {
-              const spec = PRINT_PAPER_FORMATS[item];
-              const isActive = format === item;
+        <div className="flex shrink-0 flex-wrap gap-2 border-b border-slate-100 bg-slate-50 px-4 py-3 sm:px-6">
+          {FORMAT_ORDER.map((item) => {
+            const spec = PRINT_PAPER_FORMATS[item];
+            const isActive = format === item;
 
-              return (
-                <button
-                  key={item}
-                  type="button"
-                  disabled={isExporting}
-                  onClick={() => setFormat(item)}
+            return (
+              <button
+                key={item}
+                type="button"
+                disabled={isExporting}
+                onClick={() => setFormat(item)}
+                className={[
+                  "rounded-lg px-4 py-2.5 text-left transition disabled:opacity-60",
+                  isActive
+                    ? "bg-slate-900 text-white shadow-sm"
+                    : "bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-slate-100",
+                ].join(" ")}
+              >
+                <span className="block text-sm font-semibold">{spec.label}</span>
+                <span
                   className={[
-                    "rounded-lg px-4 py-2.5 text-left transition disabled:opacity-60",
-                    isActive
-                      ? "bg-slate-900 text-white shadow-sm"
-                      : "bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-slate-100",
+                    "block text-xs",
+                    isActive ? "text-slate-300" : "text-slate-500",
                   ].join(" ")}
                 >
-                  <span className="block text-sm font-semibold">{spec.label}</span>
-                  <span
-                    className={[
-                      "block text-xs",
-                      isActive ? "text-slate-300" : "text-slate-500",
-                    ].join(" ")}
-                  >
-                    {spec.subtitle}
-                  </span>
-                </button>
-              );
-            },
-          )}
+                  {spec.subtitle}
+                </span>
+              </button>
+            );
+          })}
         </div>
 
         <div className="min-h-0 flex-1 overflow-auto bg-[#E8E4DE] p-4 sm:p-8">
@@ -203,11 +215,13 @@ export function PrintDialog({
             <div
               className={[
                 "relative w-full overflow-hidden rounded-sm bg-[#FBF9F5] shadow-[0_20px_60px_rgba(0,0,0,0.18)] ring-1 ring-black/10",
-                usePedigreeTemplate ? "aspect-[3/2]" : "aspect-[420/297]",
+                useRodokmenSvg
+                  ? "min-h-[420px] aspect-[3/2]"
+                  : "aspect-[420/297]",
               ].join(" ")}
             >
               <div className="pointer-events-none absolute left-3 top-3 z-30 rounded-md bg-black/55 px-2.5 py-1 text-[11px] font-medium tracking-wide text-white">
-                {paper.label} · náhled
+                {paper.label} · {EXPORT_DPI} DPI · náhled
               </div>
 
               {treePreview}
@@ -215,7 +229,7 @@ export function PrintDialog({
 
             <p className="mt-3 text-center text-xs text-slate-600">
               Export: {paper.exportWidthPx} × {paper.exportHeightPx} px ·{" "}
-              {paper.widthMm} × {paper.heightMm} mm
+              {paper.widthMm} × {paper.heightMm} mm · {EXPORT_DPI} DPI
             </p>
           </div>
         </div>
@@ -238,7 +252,7 @@ export function PrintDialog({
           <button
             type="button"
             onClick={handleDownload}
-            disabled={isExporting}
+            disabled={!canDownload}
             className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-70"
           >
             {isExporting ? (
@@ -246,25 +260,29 @@ export function PrintDialog({
             ) : (
               <Download className="h-4 w-4" />
             )}
-            {isExporting ? "Připravuji PDF…" : `Stáhnout ${paper.label} PDF`}
+            {isExporting
+              ? "Připravuji tiskové PDF…"
+              : `Stáhnout ${paper.label} PDF (${EXPORT_DPI} DPI)`}
           </button>
         </footer>
       </div>
 
-      <div
-        ref={exportRef}
-        data-pdf-export-root
-        aria-hidden
-        className="pointer-events-none fixed overflow-hidden bg-[#FBF9F5]"
-        style={{
-          left: -paper.exportWidthPx - 64,
-          top: 0,
-          width: paper.exportWidthPx,
-          height: paper.exportHeightPx,
-        }}
-      >
-        {treePreview}
-      </div>
+      {!useRodokmenSvg ? (
+        <div
+          ref={exportRef}
+          data-pdf-export-root
+          aria-hidden
+          className="pointer-events-none fixed overflow-hidden bg-[#FBF9F5]"
+          style={{
+            left: -paper.exportWidthPx - 64,
+            top: 0,
+            width: paper.exportWidthPx,
+            height: paper.exportHeightPx,
+          }}
+        >
+          {treePreview}
+        </div>
+      ) : null}
     </div>
   );
 }
